@@ -726,6 +726,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <h4 class="text-sm font-bold text-slate-700 mt-5 mb-2">到店時間 × 銷售尖峰對照（參考）</h4>
             <div class="overflow-x-auto" id="sc-deliv-check"></div>
           </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h3 class="text-base font-bold text-slate-800">④ 店鋪區位（天氣資料來源）</h3><button onclick="wxRefresh(true)" class="text-xs font-semibold border border-slate-200 rounded px-3 py-1.5 text-slate-700 no-print">↻ 重新取得天氣</button></div>
+            <p class="text-xs text-slate-400 mb-3">選擇門市所在縣市，系統會依該位置取得每日天氣，並以圖示顯示在「進銷廢星期別」各日期下方。資料來源：Open-Meteo 歷史天氣（免費、免金鑰），只送出經緯度，不送出任何門市或報表資料；斷網時顯示「未更新」。</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="sc-loc"></div>
+            <p class="text-sm mt-3" id="sc-wx-status"></p>
+            <p class="text-xs text-slate-400 mt-2">圖示說明：☀️ 晴　🌤️ 晴時多雲　⛅ 多雲　☁️ 陰　🌫️ 霧　🌦️ 毛毛雨　🌧️ 雨／陣雨　⛈️ 雷雨　🌨️ 雪；滑鼠停在圖示上（手機長按）可看氣溫與雨量。</p>
+          </div>
           <div class="flex justify-end no-print"><button onclick="resetStoreCond()" class="text-xs font-semibold border border-rose-200 rounded-lg px-3 py-2 text-rose-600 bg-white">清除並還原預設</button></div>
         </main>
       </div>
@@ -1552,7 +1559,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       }
       if (!groups.length) return null;
       const WK = '日一二三四五六';
-      groups.forEach(g => { g.dates = g.dates.map(d => { const wk = d.wk || wkMap[d.key] || (d.yr ? WK[new Date(Date.UTC(d.yr, d.mo - 1, d.da)).getUTCDay()] : null); return { key: d.key, mo: d.mo, label: wk ? `${d.key}(${wk})` : d.key }; }); });
+      groups.forEach(g => { g.dates = g.dates.map(d => { const wk = d.wk || wkMap[d.key] || (d.yr ? WK[new Date(Date.UTC(d.yr, d.mo - 1, d.da)).getUTCDay()] : null); return { key: d.key, mo: d.mo, da: d.da, yr: d.yr || null, label: wk ? `${d.key}(${wk})` : d.key }; }); });
       const dayMap = new Map(); groups.forEach(g => g.dates.forEach((d, k) => { const cur = dayMap.get(d.key) || { day: d.label, value: 0 }; cur.value += g.dayTotals[k]; dayMap.set(d.key, cur); }));
       const dailyRecords = Array.from(dayMap.values()).map(x => ({ day: x.day, value: Math.round(x.value) }));
       const mos = Array.from(new Set(groups.flatMap(g => g.dates.map(d => d.mo)))).sort((a, b) => a - b);
@@ -2104,14 +2111,14 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const rowTot = matrix.map(r => r.reduce((a, b) => a + (b || 0), 0)), colTot = hours.map(h => matrix.reduce((s, r) => s + (r[h] || 0), 0));
       const cell = (v) => { const a = max > 0 ? v / max : 0, bg = v > 0 ? `rgba(124,58,237,${(0.08 + a * 0.82).toFixed(3)})` : 'transparent', col = a > 0.55 ? '#fff' : (v > 0 ? '#4c1d95' : '#cbd5e1'); return `<td style="padding:4px 6px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;background:${bg};color:${col}">${v === 0 ? '·' : hrFmt(v)}</td>`; };
       let h = `<table class="hr-heat"><thead><tr><th class="hr-sticky" style="background:#f8fafc;padding:6px 12px;text-align:left;color:#475569">${opts.corner || ''}</th>${hours.map(x => `<th style="background:#f8fafc;padding:6px;color:#64748b">${pad2(x)}</th>`).join('')}<th style="background:#f1f5f9;padding:6px 10px;color:#334155">合計</th></tr></thead><tbody>`;
-      matrix.forEach((r, i) => { h += `<tr${opts.rowClick ? ` class="hr-row-link" onclick="${opts.rowClick(i)}"` : ''}><td class="hr-sticky" style="background:#fff;padding:4px 12px;text-align:left;font-weight:600;color:#334155">${escapeHtml(rowLabels[i])}</td>${hours.map(x => cell(r[x] || 0)).join('')}<td style="padding:4px 10px;text-align:center;font-weight:700;background:#f8fafc;color:#1e293b;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(rowTot[i])}</td></tr>`; });
+      matrix.forEach((r, i) => { h += `<tr${opts.rowClick ? ` class="hr-row-link" onclick="${opts.rowClick(i)}"` : ''}><td class="hr-sticky" style="background:#fff;padding:4px 12px;text-align:left;font-weight:600;color:#334155">${escapeHtml(rowLabels[i])}${opts.rowSub ? opts.rowSub(i) : ''}</td>${hours.map(x => cell(r[x] || 0)).join('')}<td style="padding:4px 10px;text-align:center;font-weight:700;background:#f8fafc;color:#1e293b;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(rowTot[i])}</td></tr>`; });
       h += `<tr><td class="hr-sticky" style="background:#f1f5f9;padding:6px 12px;text-align:left;font-weight:700;color:#334155">時段合計</td>${colTot.map(v => `<td style="padding:6px;text-align:center;font-weight:700;background:#f1f5f9;color:#1e293b;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(v)}</td>`).join('')}<td style="padding:6px 10px;text-align:center;font-weight:700;background:#e2e8f0;color:#0f172a;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(rowTot.reduce((a, b) => a + b, 0))}</td></tr></tbody></table>`;
       return h;
     }
     function hourlyRawTable(g) {
       const hs = Array.from({ length: 24 }, (_, h) => h), mono = 'font-family:ui-monospace,Menlo,Consolas,monospace';
       let h = `<table class="hr-heat" style="font-size:.92rem"><thead><tr><th class="hr-sticky" style="background:#f1f5f9;padding:6px 12px;text-align:left;color:#475569">日期 \\ 時段</th>${hs.map(x => `<th style="background:#f1f5f9;padding:6px 8px;text-align:center;color:#475569">${pad2(x)}</th>`).join('')}</tr></thead><tbody>`;
-      g.dates.forEach((d, r) => { h += `<tr><td class="hr-sticky" style="background:#fff;padding:5px 12px;text-align:left;font-weight:600;color:#334155">${escapeHtml(d.label)}</td>${hs.map(x => { const v = g.matrix[r][x] || 0; return `<td style="padding:5px 8px;text-align:center;${mono};color:${v ? '#1e293b' : '#cbd5e1'};border-left:1px solid #f8fafc">${hrFmt(v)}</td>`; }).join('')}</tr>`; });
+      g.dates.forEach((d, r) => { h += `<tr><td class="hr-sticky" style="background:#fff;padding:5px 12px;text-align:left;font-weight:600;color:#334155">${escapeHtml(d.label)}${wxCell(d)}</td>${hs.map(x => { const v = g.matrix[r][x] || 0; return `<td style="padding:5px 8px;text-align:center;${mono};color:${v ? '#1e293b' : '#cbd5e1'};border-left:1px solid #f8fafc">${hrFmt(v)}</td>`; }).join('')}</tr>`; });
       return h + '</tbody></table>';
     }
     function hourlyTopHours(arr, n) { return arr.map((v, h) => ({ h, v })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, n); }
@@ -2144,6 +2151,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       upsertChart('hourlyGroupRankChart', 'bar', { labels: gs.map(g => g.name), datasets: gs.length ? [{ label: '累計銷量', data: gs.map(g => g.total), backgroundColor: gs.map((_, i) => pal[i % pal.length]) }] : [] }, opt);
       const raw = $('hourly-ov-raw');
       if (raw) raw.innerHTML = gs.length ? gs.map((g, i) => `<details open style="border-top:1px solid #f1f5f9"><summary style="cursor:pointer;padding:12px 24px;font-weight:700;color:#1e293b;display:flex;align-items:center;gap:8px"><span>${escapeHtml(g.name)}</span><span style="font-weight:400;font-size:.86rem;color:#94a3b8">${g.dates.length} 天 × 24 時段</span><button onclick="event.preventDefault();event.stopPropagation();openHourlyGroup(${i})" style="margin-left:auto;font-size:.86rem;font-weight:600;color:#6d28d9;border:1px solid #c4b5fd;border-radius:6px;padding:3px 10px;background:#fff">分析圖表 →</button></summary><div style="overflow-x:auto;padding:0 24px 16px">${hourlyRawTable(g)}</div></details>`).join('') : '<p class="py-8 px-6 text-center text-xs text-slate-400">尚未匯入「銷售時段」報表</p>';
+      wxEnsure(gs);
       // ---- 單一分組明細 ----
       const g = hourlySelected >= 0 ? gs[hourlySelected] : null;
       if (!g) {
@@ -2164,7 +2172,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('hrd-top3', t3.length ? `前三熱門時段：${t3.map(x => `${pad2(x.h)} 時（${hrFmt(x.v)}）`).join('、')}` : '尚無銷量');
       upsertChart('hourlyDetailHoursChart', 'bar', { labels: hrs, datasets: [{ label: '累計銷量', data: g.hourTotals, backgroundColor: '#7c3aed' }] }, opt);
       upsertChart('hourlyDetailDailyChart', 'line', { labels: g.dates.map(d => d.key), datasets: [{ label: '每日銷量', data: g.dayTotals, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.12)', borderWidth: 2.5, fill: true }] }, opt);
-      const hd = $('hrd-heat'); if (hd) hd.innerHTML = hourlyHeatTable(g.dates.map(d => d.label), g.matrix, { corner: '日期 \\ 時段' });
+      const hd = $('hrd-heat'); if (hd) hd.innerHTML = hourlyHeatTable(g.dates.map(d => d.label), g.matrix, { corner: '日期 \\ 時段', rowSub: (i) => wxCell(g.dates[i]) });
     }
 
     function syncSalesSection() {
@@ -2373,12 +2381,94 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     function dxOver() { return computeAlertRows().filter(r => r.over).map(r => ({ ...r, value: r.waste, pct: r.rate, overPct: r.rate - r.th, dx: diagnoseItem(r) })); }
 
+    // ==================== 天氣（依店鋪區位，Open-Meteo）====================
+    const WX_KEY = 'store-wx-cache-v1';
+    const WX_CITIES = [['臺北市', 25.0330, 121.5654], ['新北市', 25.0120, 121.4657], ['基隆市', 25.1276, 121.7392], ['桃園市', 24.9936, 121.3010], ['新竹市', 24.8138, 120.9675], ['新竹縣', 24.8387, 121.0177], ['苗栗縣', 24.5602, 120.8214], ['臺中市', 24.1477, 120.6736], ['彰化縣', 24.0518, 120.5161], ['南投縣', 23.9609, 120.9719], ['雲林縣', 23.7092, 120.4313], ['嘉義市', 23.4801, 120.4491], ['嘉義縣', 23.4588, 120.3320], ['臺南市', 22.9999, 120.2270], ['高雄市', 22.6273, 120.3014], ['屏東縣', 22.6727, 120.4880], ['宜蘭縣', 24.7570, 121.7530], ['花蓮縣', 23.9872, 121.6015], ['臺東縣', 22.7583, 121.1444], ['澎湖縣', 23.5711, 119.5793], ['金門縣', 24.4368, 118.3186], ['連江縣', 26.1602, 119.9517]];
+    let wxCache = (() => { try { const v = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); if (v && v.days) return v; } catch {} return { loc: '', days: {}, at: '' }; })();
+    let wxStatus = 'idle', wxBusy = false, wxFailedFor = '';
+    const wxSaveCache = () => { try { localStorage.setItem(WX_KEY, JSON.stringify(wxCache)); } catch {} };
+    function wxLoc() { const l = storeCond.loc || {}; if (String(l.lat ?? '').trim() === '' || String(l.lon ?? '').trim() === '') return null; const lat = parseFloat(l.lat), lon = parseFloat(l.lon); return (isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) ? { lat: +lat.toFixed(3), lon: +lon.toFixed(3), key: `${lat.toFixed(3)},${lon.toFixed(3)}` } : null; }
+    function wxTodayTW() { const t = new Date(Date.now() + 8 * 36e5); return { y: t.getUTCFullYear(), iso: t.toISOString().slice(0, 10) }; }
+    function wxISO(d) {
+      if (!d) return null; let mo = d.mo, da = d.da;
+      if (!da) { const m = /^(\d{1,2})\/(\d{1,2})/.exec(String(d.key || '')); if (!m) return null; mo = +m[1]; da = +m[2]; }
+      const td = wxTodayTW(); let y = d.yr || td.y;
+      const iso = (yy) => `${yy}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+      if (!d.yr && iso(y) > td.iso) y -= 1; // 報表多半沒寫年份：取「不晚於今天」最近的那一年
+      return iso(y);
+    }
+    function wxInfo(c) {
+      if (c == null) return ['❔', '無資料'];
+      if (c === 0) return ['☀️', '晴']; if (c === 1) return ['🌤️', '晴時多雲']; if (c === 2) return ['⛅', '多雲']; if (c === 3) return ['☁️', '陰'];
+      if (c === 45 || c === 48) return ['🌫️', '霧']; if (c >= 51 && c <= 57) return ['🌦️', '毛毛雨'];
+      if (c >= 61 && c <= 67) return ['🌧️', c >= 65 ? '大雨' : '雨']; if (c >= 80 && c <= 82) return ['🌧️', c === 82 ? '強陣雨' : '陣雨'];
+      if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['🌨️', '雪']; if (c >= 95) return ['⛈️', '雷雨'];
+      return ['❔', '其他'];
+    }
+    function wxCell(d) {
+      const loc = wxLoc(); if (!loc) return '';
+      const iso = wxISO(d), w = iso && wxCache.loc === loc.key ? wxCache.days[iso] : null;
+      const box = (inner, title) => `<div class="wx-cell" title="${escapeHtml(title)}" style="font-size:1.15rem;line-height:1.2;margin-top:2px;font-weight:400">${inner}</div>`;
+      if (w) { const [ic, nm] = wxInfo(w.c), tip = `${iso} ${nm}｜${w.tn ?? '--'}～${w.tx ?? '--'}°C｜雨量 ${w.p ?? '--'} mm`; return box(ic, tip); }
+      if (iso && iso > wxTodayTW().iso) return '';
+      if (wxStatus === 'loading') return box('<span style="font-size:.78rem;color:#94a3b8">更新中…</span>', '正在取得天氣');
+      return box('<span style="font-size:.78rem;color:#b45309;white-space:nowrap">⚠ 未更新</span>', wxStatus === 'offline' ? '目前離線，無法取得天氣' : '天氣尚未取得');
+    }
+    function wxStatusText() {
+      const loc = wxLoc(), el = $('sc-wx-status'); if (!el) return;
+      const n = loc && wxCache.loc === loc.key ? Object.keys(wxCache.days).length : 0, at = wxCache.at && n ? new Date(wxCache.at).toLocaleString('zh-TW', { hour12: false }) : '';
+      el.innerHTML = !loc ? '<span style="color:#64748b">尚未設定區位，日期下方不顯示天氣。</span>'
+        : wxStatus === 'loading' ? '<span style="color:#64748b">⏳ 正在取得天氣…</span>'
+        : wxStatus === 'offline' ? `<span style="color:#b45309;font-weight:700">⚠ 天氣未更新（目前離線或無法連線）</span>${n ? `<span style="color:#64748b">｜沿用 ${at} 取得的 ${n} 天資料</span>` : ''}`
+        : n ? `<span style="color:#16a34a;font-weight:700">✓ 天氣已更新</span><span style="color:#64748b">｜${escapeHtml(storeCond.loc.city || '自訂位置')}${storeCond.loc.dist ? ' ' + escapeHtml(storeCond.loc.dist) : ''}（${loc.key}）｜${n} 天｜更新於 ${at}</span>`
+        : '<span style="color:#64748b">已設定區位；匯入「銷售時段」表後會自動取得對應日期的天氣。</span>';
+    }
+    function wxRenderLoc() {
+      const box = $('sc-loc'); if (!box) return; const l = storeCond.loc || (storeCond.loc = { city: '', dist: '', lat: '', lon: '' });
+      const fld = 'class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white"', lab = (t) => `<label class="block text-xs font-semibold text-slate-500 mb-1">${t}</label>`;
+      box.innerHTML = `<div>${lab('縣市')}<select ${fld} onchange="wxSetCity(this.value)"><option value="">— 請選擇 —</option>${WX_CITIES.map(c => `<option value="${c[0]}"${c[0] === l.city ? ' selected' : ''}>${c[0]}</option>`).join('')}<option value="自訂"${l.city === '自訂' ? ' selected' : ''}>自訂經緯度</option></select></div>`
+        + `<div>${lab('鄉鎮市區（備註）')}<input ${fld} value="${escapeHtml(l.dist || '')}" placeholder="例：竹北市" onchange="wxSetLoc('dist',this.value)"></div>`
+        + `<div>${lab('緯度')}<input ${fld} inputmode="decimal" value="${escapeHtml(String(l.lat ?? ''))}" placeholder="例：24.81" onchange="wxSetLoc('lat',this.value)"></div>`
+        + `<div>${lab('經度')}<input ${fld} inputmode="decimal" value="${escapeHtml(String(l.lon ?? ''))}" placeholder="例：120.97" onchange="wxSetLoc('lon',this.value)"></div>`;
+      wxStatusText();
+    }
+    function wxSetCity(v) { const c = WX_CITIES.find(x => x[0] === v), o = storeCond.loc || {}; storeCond.loc = { ...o, city: v, lat: c ? c[1] : (v ? o.lat : ''), lon: c ? c[2] : (v ? o.lon : '') }; scSave(); wxRenderLoc(); wxRefresh(false); }
+    function wxSetLoc(f, v) { storeCond.loc[f] = String(v).trim(); if (f !== 'dist' && storeCond.loc.city !== '自訂') storeCond.loc.city = '自訂'; scSave(); wxRenderLoc(); if (f !== 'dist') wxRefresh(false); }
+    function wxRedraw() { wxStatusText(); try { if (dbState.hourly) syncHourlySection(); } catch {} }
+    function wxRefresh(manual) { wxFailedFor = ''; if (manual) { const loc = wxLoc(); if (!loc) { showToast('請先設定店鋪區位', '選擇縣市或輸入經緯度', true); return; } } if (wxStatus === 'offline') wxStatus = 'idle'; wxStatusText(); wxEnsure(dbState.hourly?.hourlyGroups || [], manual).then(() => { if (!wxBusy) wxRedraw(); }); }
+    async function wxGet(url) { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000); try { const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+    function wxPut(j) { const d = j && j.daily; if (!d || !d.time) return; d.time.forEach((t, i) => { const c = d.weather_code?.[i]; if (c == null) return; wxCache.days[t] = { c, tx: d.temperature_2m_max?.[i] != null ? Math.round(d.temperature_2m_max[i]) : null, tn: d.temperature_2m_min?.[i] != null ? Math.round(d.temperature_2m_min[i]) : null, p: d.precipitation_sum?.[i] != null ? Math.round(d.precipitation_sum[i] * 10) / 10 : null }; }); }
+    async function wxEnsure(groups, manual) {
+      const loc = wxLoc(); if (!loc || wxBusy) return;
+      if (wxCache.loc !== loc.key) { wxCache = { loc: loc.key, days: {}, at: '' }; wxSaveCache(); }
+      const today = wxTodayTW().iso, need = new Set(), all = new Set();
+      (groups || []).forEach(g => (g.dates || []).forEach(d => { const iso = wxISO(d); if (iso && iso <= today) { all.add(iso); if (!wxCache.days[iso]) need.add(iso); } }));
+      if (manual) all.forEach(x => need.add(x)); // 手動：整段重抓
+      if (!need.size) { if (wxStatus !== 'offline') wxStatus = 'ok'; wxStatusText(); return; }
+      const sig = loc.key + '|' + Array.from(need).sort().join(',');
+      if (!manual && wxFailedFor === sig) return; // 同一批已失敗過：等恢復連線或手動重試，避免反覆重抓
+      if (navigator.onLine === false) { wxStatus = 'offline'; wxFailedFor = sig; wxRedraw(); return; }
+      wxBusy = true; wxStatus = 'loading'; wxRedraw();
+      const arr = Array.from(need).sort(), q = `latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FTaipei`;
+      let ok = false;
+      try { wxPut(await wxGet(`https://archive-api.open-meteo.com/v1/archive?${q}&start_date=${arr[0]}&end_date=${arr[arr.length - 1]}`)); ok = true; } catch {}
+      if (arr.some(x => !wxCache.days[x])) { // 最近幾天歷史庫尚未收錄 → 改用預報庫的過去 92 天
+        try { wxPut(await wxGet(`https://api.open-meteo.com/v1/forecast?${q}&past_days=92&forecast_days=1`)); ok = true; } catch {}
+      }
+      wxBusy = false;
+      if (ok) { wxCache.at = new Date().toISOString(); wxSaveCache(); wxStatus = 'ok'; if (arr.some(x => !wxCache.days[x])) wxFailedFor = sig; }
+      else { wxStatus = 'offline'; wxFailedFor = sig; }
+      wxRedraw();
+    }
+    window.addEventListener('online', () => { wxFailedFor = ''; if (wxStatus === 'offline') wxStatus = 'idle'; wxEnsure(dbState.hourly?.hourlyGroups || []); });
+    window.addEventListener('offline', () => { wxStatus = 'offline'; wxStatusText(); });
+
     // ==================== 店鋪條件設定（店鋪驗證條件）====================
     const SC_KEY = 'store-cond-v1';
     const SC_GROUPS = [['06', '飯糰'], ['07', '壽司手卷'], ['08', '便當'], ['09', '中西式主食'], ['10', '三明治'], ['11', '季節調理麵'], ['12', '熱食義麵'], ['13', '水果'], ['14', '沙拉'], ['15', '小菜'], ['17', '鮮食甜點'], ['18', '麵包'], ['19', '吐司蛋糕'], ['21', '日式粥品主食']];
     const SC_AREAS = ['', '住宅商圈', '辦公商圈', '學區商圈', '交通樞紐', '觀光商圈', '工業區', '綜合商圈'];
-    const scDefault = () => ({ basic: { area: '', type: '', size: '', hours: '24 小時', bench: false }, staff: [{ name: '大夜班', start: '23:00', end: '07:00', wd: 1, we: 1 }, { name: '早班', start: '07:00', end: '15:00', wd: 2, we: 2 }, { name: '晚班', start: '15:00', end: '23:00', wd: 2, we: 2 }], deliv: [{ name: '鮮食 第1配', time: '', groups: [], note: '' }, { name: '鮮食 第2配', time: '', groups: [], note: '' }, { name: '麵包／甜點', time: '', groups: [], note: '' }] });
-    let storeCond = (() => { try { const v = JSON.parse(localStorage.getItem(SC_KEY) || 'null'); if (v && v.basic && Array.isArray(v.staff) && Array.isArray(v.deliv)) return v; } catch {} return scDefault(); })();
+    const scDefault = () => ({ loc: { city: '', dist: '', lat: '', lon: '' }, basic: { area: '', type: '', size: '', hours: '24 小時', bench: false }, staff: [{ name: '大夜班', start: '23:00', end: '07:00', wd: 1, we: 1 }, { name: '早班', start: '07:00', end: '15:00', wd: 2, we: 2 }, { name: '晚班', start: '15:00', end: '23:00', wd: 2, we: 2 }], deliv: [{ name: '鮮食 第1配', time: '', groups: [], note: '' }, { name: '鮮食 第2配', time: '', groups: [], note: '' }, { name: '麵包／甜點', time: '', groups: [], note: '' }] });
+    let storeCond = (() => { try { const v = JSON.parse(localStorage.getItem(SC_KEY) || 'null'); if (v && v.basic && Array.isArray(v.staff) && Array.isArray(v.deliv)) { if (!v.loc) v.loc = { city: '', dist: '', lat: '', lon: '' }; return v; } } catch {} return scDefault(); })();
     const scSave = () => { try { localStorage.setItem(SC_KEY, JSON.stringify(storeCond)); } catch {} };
     const scHour = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? Math.min(24, +m[1] + (+m[2]) / 60) : null; };
     const hh2 = (h) => String(h).padStart(2, '0');
@@ -2406,11 +2496,11 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function scToggleGroup(i, code) { const d = storeCond.deliv[i]; if (!d) return; d.groups = d.groups.includes(code) ? d.groups.filter(c => c !== code) : [...d.groups, code].sort(); scSave(); renderStoreCond(); }
     function scAddRow(sec) { storeCond[sec].push(sec === 'staff' ? { name: '支援時段', start: '11:00', end: '14:00', wd: 1, we: 0 } : { name: '配送別', time: '', groups: [], note: '' }); scSave(); renderStoreCond(); }
     function scDelRow(sec, i) { storeCond[sec].splice(i, 1); scSave(); renderStoreCond(); }
-    function resetStoreCond() { if (!confirm('確定清除所有店鋪條件並還原預設？')) return; storeCond = scDefault(); try { localStorage.removeItem(SC_KEY); } catch {} renderStoreCond(); showToast('已還原預設', '店鋪條件已清除'); }
+    function resetStoreCond() { if (!confirm('確定清除所有店鋪條件並還原預設？')) return; storeCond = scDefault(); try { localStorage.removeItem(SC_KEY); } catch {} renderStoreCond(); wxRefresh(false); showToast('已還原預設', '店鋪條件已清除'); }
     function exportStoreCond() { const blob = new Blob([JSON.stringify(storeCond, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '店鋪條件設定.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
     function importStoreCond(inp) {
       const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
-      rd.onload = () => { try { const v = JSON.parse(rd.result); if (!v.basic || !Array.isArray(v.staff) || !Array.isArray(v.deliv)) throw 0; storeCond = v; scSave(); renderStoreCond(); showToast('已匯入店鋪條件', f.name); } catch { showToast('匯入失敗', '檔案格式不是店鋪條件設定', true); } inp.value = ''; };
+      rd.onload = () => { try { const v = JSON.parse(rd.result); if (!v.basic || !Array.isArray(v.staff) || !Array.isArray(v.deliv)) throw 0; if (!v.loc) v.loc = { city: '', dist: '', lat: '', lon: '' }; storeCond = v; scSave(); renderStoreCond(); wxRefresh(false); showToast('已匯入店鋪條件', f.name); } catch { showToast('匯入失敗', '檔案格式不是店鋪條件設定', true); } inp.value = ''; };
       rd.readAsText(f);
     }
     function renderStoreCond() {
@@ -2421,6 +2511,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         + `<div>${lab('坪數')}<input ${fld} type="number" min="0" value="${escapeHtml(b.size)}" placeholder="例：35" onchange="scSet('basic',0,'size',this.value)"></div>`
         + `<div>${lab('營業時間')}<input ${fld} value="${escapeHtml(b.hours)}" onchange="scSet('basic',0,'hours',this.value)"></div>`
         + `<label class="flex items-center gap-2 text-sm text-slate-700" style="cursor:pointer"><input type="checkbox"${b.bench ? ' checked' : ''} onchange="scSet('basic',0,'bench',this.checked)">此店為標竿店</label>`;
+      wxRenderLoc();
       const cell = 'class="border border-slate-200 rounded px-2 py-1.5 text-sm bg-white"';
       $('sc-staff-body').innerHTML = storeCond.staff.map((r, i) => `<tr><td class="py-2 px-3"><input ${cell} style="width:9em" value="${escapeHtml(r.name)}" onchange="scSet('staff',${i},'name',this.value)"></td><td class="py-2 px-3"><input ${cell} type="time" value="${escapeHtml(r.start)}" onchange="scSet('staff',${i},'start',this.value)"></td><td class="py-2 px-3"><input ${cell} type="time" value="${escapeHtml(r.end)}" onchange="scSet('staff',${i},'end',this.value)"></td><td class="py-2 px-3"><input ${cell} type="number" min="0" style="width:4.5em" value="${r.wd}" onchange="scSet('staff',${i},'wd',this.value)"></td><td class="py-2 px-3"><input ${cell} type="number" min="0" style="width:4.5em" value="${r.we}" onchange="scSet('staff',${i},'we',this.value)"></td><td class="py-2 px-3 no-print"><button onclick="scDelRow('staff',${i})" class="text-rose-500 text-sm px-2" aria-label="刪除">✕</button></td></tr>`).join('') || '<tr><td colspan="6" class="py-4 text-center text-slate-400">尚無班別</td></tr>';
       $('sc-deliv-list').innerHTML = storeCond.deliv.map((d, i) => `<div class="border border-slate-200 rounded-xl p-3"><div class="flex flex-wrap items-center gap-2"><input ${cell} style="width:10em" value="${escapeHtml(d.name)}" onchange="scSet('deliv',${i},'name',this.value)"><span class="text-xs text-slate-500">預定到店</span><input ${cell} type="time" value="${escapeHtml(d.time)}" onchange="scSet('deliv',${i},'time',this.value)"><input ${cell} style="flex:1;min-width:8em" value="${escapeHtml(d.note)}" placeholder="備註（例：常晚到 20 分）" onchange="scSet('deliv',${i},'note',this.value)"><button onclick="scDelRow('deliv',${i})" class="text-rose-500 text-sm px-2 no-print" aria-label="刪除">✕</button></div><div class="flex flex-wrap gap-1.5 mt-2">${SC_GROUPS.map(([c, n]) => { const on = d.groups.includes(c); return `<button onclick="scToggleGroup(${i},'${c}')" style="font-size:.8rem;padding:3px 9px;border-radius:999px;border:1px solid ${on ? '#0f766e' : '#cbd5e1'};background:${on ? '#0f766e' : '#fff'};color:${on ? '#fff' : '#475569'};font-weight:${on ? 700 : 500}">${c} ${n}</button>`; }).join('')}</div></div>`).join('') || '<p class="text-xs text-slate-400">尚無配送別</p>';
