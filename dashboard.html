@@ -1923,17 +1923,46 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     function markFontButtons() { document.querySelectorAll('.fs-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.fs) === window.__fs)); }
     document.addEventListener('DOMContentLoaded', markFontButtons);
+    // ---- 依螢幕寬度自動切換圖表形式（手機等窄螢幕：時間序列長條圖 → 折線圖；類別長條圖 → 橫向長條圖）----
+    const NARROW_MQ = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+    const isNarrow = () => !!(NARROW_MQ && NARROW_MQ.matches);
+    const CHART_LINE_ON_NARROW = new Set(['overviewTrendChart', 'monthDailyChart', 'dailySalesTrendChart', 'trafficHourlyChart', 'trafficHoursChart', 'salesDailyChart', 'crossWeekdayChart', 'crossVsChart', 'hourlyDailyAllChart', 'hourlyAllHoursChart', 'hourlyDetailHoursChart']);
+    const CHART_HBAR_ON_NARROW = new Set(['hourlyGroupRankChart', 'crossMatrixChart']);
+    const chartArgs = {}, chartModes = {};
+    const hexA = (c, a) => { const m = /^#([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return c; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const mainColor = (bg) => { if (!Array.isArray(bg)) return bg || '#6366f1'; const cnt = {}; bg.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; }); return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '#6366f1'; };
+    function chartForDevice(id, type, data, options) {
+      const narrow = isNarrow();
+      if (narrow && CHART_LINE_ON_NARROW.has(id) && type === 'bar') {
+        const n = (data.labels || []).length, single = (data.datasets || []).length === 1;
+        const ds = (data.datasets || []).map(d => {
+          if ((d.type || 'bar') !== 'bar') return d;
+          const c = mainColor(d.backgroundColor), pts = Array.isArray(d.backgroundColor) ? d.backgroundColor : c;
+          const { barPercentage, categoryPercentage, ...rest } = d;
+          return { ...rest, type: 'line', borderColor: c, backgroundColor: hexA(c, 0.15), pointBackgroundColor: pts, pointBorderColor: pts, pointRadius: n > 40 ? 2 : 3, pointHoverRadius: 5, borderWidth: 2.5, tension: 0.3, fill: single ? 'origin' : false };
+        });
+        return { mode: 'line', type: 'line', data: { ...data, datasets: ds }, options };
+      }
+      if (narrow && CHART_HBAR_ON_NARROW.has(id) && type === 'bar') return { mode: 'hbar', type, data, options: { ...(options || {}), indexAxis: 'y' } };
+      return { mode: 'normal', type, data, options };
+    }
     function upsertChart(id, type, data, options) {
       const canvas = $(id); if (!canvas) return;
+      chartArgs[id] = [type, data, options];
+      const v = chartForDevice(id, type, data, options);
+      if (chartInstances[id] && chartModes[id] !== v.mode) { try { chartInstances[id].destroy && chartInstances[id].destroy(); } catch {} delete chartInstances[id]; }
+      chartModes[id] = v.mode;
       if (typeof Chart !== 'undefined') { try { Chart.defaults.font.size = fz(12); Chart.defaults.color = '#334155'; } catch {} }
       const Impl = (typeof Chart !== 'undefined') ? Chart : OfflineChart;
       try {
-        if (chartInstances[id]) { chartInstances[id].data = data; if (options) chartInstances[id].options = options; chartInstances[id].update(); }
-        else chartInstances[id] = new Impl(canvas.getContext('2d'), { type, data, options });
+        if (chartInstances[id]) { chartInstances[id].data = v.data; if (v.options) chartInstances[id].options = v.options; chartInstances[id].update(); }
+        else chartInstances[id] = new Impl(canvas.getContext('2d'), { type: v.type, data: v.data, options: v.options });
       } catch {
-        try { if (chartInstances[id]?.destroy) chartInstances[id].destroy(); chartInstances[id] = new OfflineChart(canvas.getContext('2d'), { type, data, options }); } catch {}
+        try { if (chartInstances[id]?.destroy) chartInstances[id].destroy(); chartInstances[id] = new OfflineChart(canvas.getContext('2d'), { type: v.type, data: v.data, options: v.options }); } catch {}
       }
     }
+    // 旋轉手機或調整視窗跨過寬度門檻時，重畫受影響的圖表
+    if (NARROW_MQ) { const redrawForDevice = () => Object.keys(chartArgs).forEach(id => { if (CHART_LINE_ON_NARROW.has(id) || CHART_HBAR_ON_NARROW.has(id)) upsertChart(id, ...chartArgs[id]); }); if (NARROW_MQ.addEventListener) NARROW_MQ.addEventListener('change', redrawForDevice); else if (NARROW_MQ.addListener) NARROW_MQ.addListener(redrawForDevice); }
 
     function syncOverviewSection() {
       const sRec = dbState.sales || dbState['sales-analysis'] || dbState['daily-sales'], wRec = dbState.waste, tRec = dbState.traffic;
