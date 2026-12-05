@@ -728,7 +728,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h3 class="text-base font-bold text-slate-800">④ 店鋪區位（天氣資料來源）</h3><button onclick="wxRefresh(true)" class="text-xs font-semibold border border-slate-200 rounded px-3 py-1.5 text-slate-700 no-print">↻ 重新取得天氣</button></div>
-            <p class="text-xs text-slate-400 mb-3">選擇門市所在縣市，系統會依該位置取得每日天氣，並以圖示顯示在「進銷廢星期別」各日期下方。資料來源：Open-Meteo 歷史天氣（免費、免金鑰），只送出經緯度，不送出任何門市或報表資料；斷網時顯示「未更新」。</p>
+            <p class="text-xs text-slate-400 mb-3">選擇門市所在縣市，再填鄉鎮市區（可不填），系統會自動定位並取得每日天氣，以圖示顯示在「進銷廢星期別」各日期下方。查不到鄉鎮市區時，改用縣市中心的天氣。資料來源：Open-Meteo（免費、免金鑰），只送出地名與位置，不送出任何門市或報表資料；斷網時顯示「未更新」。</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="sc-loc"></div>
             <p class="text-sm mt-3" id="sc-wx-status"></p>
             <p class="text-xs text-slate-400 mt-2">圖示說明：☀️ 晴　🌤️ 晴時多雲　⛅ 多雲　☁️ 陰　🌫️ 霧　🌦️ 毛毛雨　🌧️ 雨／陣雨　⛈️ 雷雨　🌨️ 雪；滑鼠停在圖示上（手機長按）可看氣溫與雨量。</p>
@@ -2420,26 +2420,48 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       el.innerHTML = !loc ? '<span style="color:#64748b">尚未設定區位，日期下方不顯示天氣。</span>'
         : wxStatus === 'loading' ? '<span style="color:#64748b">⏳ 正在取得天氣…</span>'
         : wxStatus === 'offline' ? `<span style="color:#b45309;font-weight:700">⚠ 天氣未更新（目前離線或無法連線）</span>${n ? `<span style="color:#64748b">｜沿用 ${at} 取得的 ${n} 天資料</span>` : ''}`
-        : n ? `<span style="color:#16a34a;font-weight:700">✓ 天氣已更新</span><span style="color:#64748b">｜${escapeHtml(storeCond.loc.city || '自訂位置')}${storeCond.loc.dist ? ' ' + escapeHtml(storeCond.loc.dist) : ''}（${loc.key}）｜${n} 天｜更新於 ${at}</span>`
+        : n ? `<span style="color:#16a34a;font-weight:700">✓ 天氣已更新</span><span style="color:#64748b">｜${escapeHtml(storeCond.loc.city || '')}${storeCond.loc.src === 'dist' ? ' ' + escapeHtml(storeCond.loc.dist) : '（縣市中心）'}｜${n} 天｜更新於 ${at}</span>`
         : '<span style="color:#64748b">已設定區位；匯入「銷售時段」表後會自動取得對應日期的天氣。</span>';
     }
     function wxRenderLoc() {
       const box = $('sc-loc'); if (!box) return; const l = storeCond.loc || (storeCond.loc = { city: '', dist: '', lat: '', lon: '' });
       const fld = 'class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white"', lab = (t) => `<label class="block text-xs font-semibold text-slate-500 mb-1">${t}</label>`;
-      box.innerHTML = `<div>${lab('縣市')}<select ${fld} onchange="wxSetCity(this.value)"><option value="">— 請選擇 —</option>${WX_CITIES.map(c => `<option value="${c[0]}"${c[0] === l.city ? ' selected' : ''}>${c[0]}</option>`).join('')}<option value="自訂"${l.city === '自訂' ? ' selected' : ''}>自訂經緯度</option></select></div>`
-        + `<div>${lab('鄉鎮市區（備註）')}<input ${fld} value="${escapeHtml(l.dist || '')}" placeholder="例：竹北市" onchange="wxSetLoc('dist',this.value)"></div>`
-        + `<div>${lab('緯度')}<input ${fld} inputmode="decimal" value="${escapeHtml(String(l.lat ?? ''))}" placeholder="例：24.81" onchange="wxSetLoc('lat',this.value)"></div>`
-        + `<div>${lab('經度')}<input ${fld} inputmode="decimal" value="${escapeHtml(String(l.lon ?? ''))}" placeholder="例：120.97" onchange="wxSetLoc('lon',this.value)"></div>`;
+      box.innerHTML = `<div>${lab('縣市')}<select ${fld} onchange="wxSetCity(this.value)"><option value="">— 請選擇 —</option>${WX_CITIES.map(c => `<option value="${c[0]}"${c[0] === l.city ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`
+        + `<div class="lg:col-span-2">${lab('鄉鎮市區（可不填）')}<input ${fld} value="${escapeHtml(l.dist || '')}" placeholder="例：竹北市、東區、北屯區" onchange="wxSetDist(this.value)"></div>`
+        + `<div>${lab('目前定位')}<div class="text-sm text-slate-700 py-2">${!l.city ? '—' : l.src === 'dist' ? `📍 ${escapeHtml(l.city)} ${escapeHtml(l.dist)}` : `📍 ${escapeHtml(l.city)}（縣市中心）`}</div></div>`;
       wxStatusText();
     }
-    function wxSetCity(v) { const c = WX_CITIES.find(x => x[0] === v), o = storeCond.loc || {}; storeCond.loc = { ...o, city: v, lat: c ? c[1] : (v ? o.lat : ''), lon: c ? c[2] : (v ? o.lon : '') }; scSave(); wxRenderLoc(); wxRefresh(false); }
-    function wxSetLoc(f, v) { storeCond.loc[f] = String(v).trim(); if (f !== 'dist' && storeCond.loc.city !== '自訂') storeCond.loc.city = '自訂'; scSave(); wxRenderLoc(); if (f !== 'dist') wxRefresh(false); }
+    function wxCityCenter(city) { const c = WX_CITIES.find(x => x[0] === city); return c ? { lat: c[1], lon: c[2] } : null; }
+    function wxSetCity(v) { const c = wxCityCenter(v), o = storeCond.loc || {}; storeCond.loc = { city: v, dist: v === o.city ? (o.dist || '') : '', lat: c ? c.lat : '', lon: c ? c.lon : '', src: 'city', geoFor: '' }; scSave(); wxRenderLoc(); wxRefresh(false); }
+    function wxSetDist(v) { const l = storeCond.loc, c = wxCityCenter(l.city); l.dist = String(v).trim(); l.geoFor = ''; l.src = 'city'; if (c) { l.lat = c.lat; l.lon = c.lon; } scSave(); wxRenderLoc(); if (!l.city) { showToast('請先選擇縣市', '鄉鎮市區需搭配縣市', true); return; } wxRefresh(false); }
+    // 依「縣市＋鄉鎮市區」自動定位：查 Open-Meteo 地名庫，取離該縣市中心最近（60 公里內）的台灣地點；查不到就用縣市中心
+    async function wxGeocode() {
+      const l = storeCond.loc || {}, c = wxCityCenter(l.city); if (!c || !l.dist) return;
+      const want = l.city + '|' + l.dist; if (l.geoFor === want) return;
+      if (navigator.onLine === false) return;
+      const base = l.dist.replace(/\s+/g, ''), names = Array.from(new Set([base, base.replace(/[市區鄉鎮]$/, '')])).filter(x => x.length >= 1);
+      const dist = (a, b) => { const k = Math.PI / 180, x = (b.lon - a.lon) * Math.cos((a.lat + b.lat) / 2 * k), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
+      let best = null, reached = false;
+      for (const nm of names) {
+        try {
+          const j = await wxGet(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nm)}&count=20&language=zh&countryCode=TW&format=json`); reached = true;
+          (j.results || []).forEach(r => { if (r.country_code && r.country_code !== 'TW') return; const d = dist(c, { lat: r.latitude, lon: r.longitude }); if (d <= 60 && (!best || d < best.d)) best = { d, lat: r.latitude, lon: r.longitude }; });
+        } catch {}
+        if (best) break;
+      }
+      if (!reached) return; // 連不上：先用縣市中心，之後再試
+      if (best) { l.lat = +best.lat.toFixed(4); l.lon = +best.lon.toFixed(4); l.src = 'dist'; }
+      else { l.lat = c.lat; l.lon = c.lon; l.src = 'city'; showToast('找不到此鄉鎮市區', `改用${l.city}中心的天氣；可檢查名稱是否正確（例：竹北市）`, true); }
+      l.geoFor = want; scSave(); wxRenderLoc();
+    }
     function wxRedraw() { wxStatusText(); try { if (dbState.hourly) syncHourlySection(); } catch {} }
-    function wxRefresh(manual) { wxFailedFor = ''; if (manual) { const loc = wxLoc(); if (!loc) { showToast('請先設定店鋪區位', '選擇縣市或輸入經緯度', true); return; } } if (wxStatus === 'offline') wxStatus = 'idle'; wxStatusText(); wxEnsure(dbState.hourly?.hourlyGroups || [], manual).then(() => { if (!wxBusy) wxRedraw(); }); }
+    function wxRefresh(manual) { wxFailedFor = ''; if (manual) { const loc = wxLoc(); if (!loc) { showToast('請先設定店鋪區位', '請選擇縣市', true); return; } } if (wxStatus === 'offline') wxStatus = 'idle'; wxStatusText(); wxEnsure(dbState.hourly?.hourlyGroups || [], manual).then(() => { if (!wxBusy) wxRedraw(); }); }
     async function wxGet(url) { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000); try { const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
     function wxPut(j) { const d = j && j.daily; if (!d || !d.time) return; d.time.forEach((t, i) => { const c = d.weather_code?.[i]; if (c == null) return; wxCache.days[t] = { c, tx: d.temperature_2m_max?.[i] != null ? Math.round(d.temperature_2m_max[i]) : null, tn: d.temperature_2m_min?.[i] != null ? Math.round(d.temperature_2m_min[i]) : null, p: d.precipitation_sum?.[i] != null ? Math.round(d.precipitation_sum[i] * 10) / 10 : null }; }); }
     async function wxEnsure(groups, manual) {
-      const loc = wxLoc(); if (!loc || wxBusy) return;
+      if (wxBusy) return;
+      if (storeCond.loc?.dist && storeCond.loc.geoFor !== storeCond.loc.city + '|' + storeCond.loc.dist) { wxBusy = true; try { await wxGeocode(); } finally { wxBusy = false; } }
+      const loc = wxLoc(); if (!loc) return;
       if (wxCache.loc !== loc.key) { wxCache = { loc: loc.key, days: {}, at: '' }; wxSaveCache(); }
       const today = wxTodayTW().iso, need = new Set(), all = new Set();
       (groups || []).forEach(g => (g.dates || []).forEach(d => { const iso = wxISO(d); if (iso && iso <= today) { all.add(iso); if (!wxCache.days[iso]) need.add(iso); } }));
