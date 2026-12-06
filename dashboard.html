@@ -9,6 +9,11 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
+    body:not(.dev-on) .dev-only{display:none!important}
+    body.dev-on .dev-hide-on{display:none!important}
+    body:not(.dev-on) .dev-lock :is(input,select,textarea,button):not(.lock-exempt){pointer-events:none!important;opacity:.55}
+    .dev-lock-banner{display:none}
+    body:not(.dev-on) .dev-lock-banner{display:flex}
     *,*::before,*::after{box-sizing:border-box}
     body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;background:#f8fafc;color:#1e293b}
     button,input,textarea{font-family:inherit}button{cursor:pointer;background:transparent;border:none}table{border-collapse:collapse}
@@ -274,7 +279,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           <div class="flex items-center gap-2 min-w-0"><span>🏠</span><span id="label-nav-overview" class="truncate">總覽儀表板</span></div>
           <span id="badge-nav-overview" class="text-[10px] bg-blue-100 text-blue-700 font-semibold px-1.5 py-0.5 rounded shrink-0">跨表總覽</span>
         </button>
-        <button id="nav-db-center" onclick="switchPage('db-center')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 text-sm rounded-lg text-slate-700">
+        <button id="nav-db-center" onclick="switchPage('db-center')" class="dev-only nav-btn w-full flex items-center justify-between px-3.5 py-2 text-sm rounded-lg text-slate-700">
           <div class="flex items-center gap-2 min-w-0"><span>🗄️</span><span class="truncate">報表資料庫中心</span></div>
           <span id="nav-db-count" class="text-[10px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.5 rounded shrink-0">0 筆</span>
         </button>
@@ -288,7 +293,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </button>
           <div id="submenu-waste" class="mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-month-view" onclick="switchPage('month-view')" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-waste" class="truncate">📊 本月廢棄總覽</span><span id="nav-month-badge" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">--</span></button>
-            <button id="nav-import-waste" onclick="openImportPage('waste','nav-import-waste')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「廢棄」表格</span></button>
+            <button id="nav-import-waste" onclick="openImportPage('waste','nav-import-waste')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「廢棄」表格</span></button>
           </div>
         </div>
 
@@ -299,7 +304,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </button>
           <div id="submenu-daily-sales" class="hidden mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-daily-sales-view" onclick="switchPage('daily-sales-view')" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-daily-sales" class="truncate">📊 日商指標總覽</span><span id="badge-daily-sales" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">空</span></button>
-            <button id="nav-import-daily-sales" onclick="openImportPage('daily-sales','nav-import-daily-sales')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「日商」表格</span></button>
+            <button id="nav-import-daily-sales" onclick="openImportPage('daily-sales','nav-import-daily-sales')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「日商」表格</span></button>
           </div>
         </div>
 
@@ -310,7 +315,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </button>
           <div id="submenu-traffic" class="hidden mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-customer-traffic" onclick="switchPage('customer-traffic')" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-traffic" class="truncate">📊 常模分析總覽</span><span id="badge-traffic" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">空</span></button>
-            <button id="nav-import-traffic" onclick="openImportPage('traffic','nav-import-traffic')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「來客」表格</span></button>
+            <button id="nav-import-traffic" onclick="openImportPage('traffic','nav-import-traffic')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「來客」表格</span></button>
           </div>
         </div>
 
@@ -321,8 +326,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </button>
           <div id="submenu-sales" class="hidden mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-sales-analysis" onclick="switchPage('sales-analysis')" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-sales" class="truncate">📊 進銷廢時序列總覽</span><span id="badge-sales" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">空</span></button>
-            <button id="nav-import-sales" onclick="openImportPage('sales','nav-import-sales')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「銷售」表格</span></button>
-            <button id="nav-import-sales-analysis" onclick="openImportPage('sales-analysis','nav-import-sales-analysis')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「銷售分析」表格</span></button>
+            <button id="nav-import-sales" onclick="openImportPage('sales','nav-import-sales')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「銷售」表格</span></button>
+            <button id="nav-import-sales-analysis" onclick="openImportPage('sales-analysis','nav-import-sales-analysis')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「銷售分析」表格</span></button>
           </div>
         </div>
 
@@ -334,7 +339,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           <div id="submenu-hourly" class="hidden mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-hourly-overview" onclick="openHourlyGroup(-1)" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-hourly" class="truncate">📊 全部分組總覽</span><span id="badge-hourly" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">空</span></button>
             <div id="hourly-sublist" class="space-y-1"></div>
-            <button id="nav-import-hourly" onclick="openImportPage('hourly','nav-import-hourly')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「銷售時段」表格</span></button>
+            <button id="nav-import-hourly" onclick="openImportPage('hourly','nav-import-hourly')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「銷售時段」表格</span></button>
           </div>
         </div>
 
@@ -345,7 +350,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </button>
           <div id="submenu-cross" class="hidden mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-cross-analysis" onclick="switchPage('cross-analysis')" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-cross" class="truncate">📊 跨表聯動總覽</span><span id="badge-cross" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">--</span></button>
-            <button id="nav-import-cross" onclick="openImportPage('auto','nav-import-cross')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 跨表智慧匯入(自動)</span></button>
+            <button id="nav-import-cross" onclick="openImportPage('auto','nav-import-cross')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 跨表智慧匯入(自動)</span></button>
           </div>
         </div>
 
@@ -356,7 +361,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </button>
           <div id="submenu-series" class="hidden mt-1 pl-7 pr-2 space-y-1">
             <button id="nav-waste" onclick="switchPage('waste')" class="sub-nav-btn w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-md text-slate-600"><span id="label-sub-series" class="truncate">📈 時序趨勢與佔比</span><span id="badge-series" class="text-[9px] bg-slate-100 text-slate-500 px-1 rounded shrink-0">--</span></button>
-            <button id="nav-import-series" onclick="openImportPage('waste','nav-import-series')" class="sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「廢棄」時序表</span></button>
+            <button id="nav-import-series" onclick="openImportPage('waste','nav-import-series')" class="dev-only sub-nav-btn w-full flex items-center gap-2 px-3 py-1.5 text-xs rounded-md text-slate-600"><span>📥 匯入「廢棄」時序表</span></button>
           </div>
         </div>
 
@@ -381,8 +386,16 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       </nav>
 
       <div class="p-3 border-t border-slate-100 space-y-2">
-        <label class="flex items-center gap-2 px-1 text-[11px] text-slate-600" style="cursor:pointer"><input type="checkbox" id="keepNextOpen" onchange="onKeepToggle(this.checked)">🔒 下次開啟保留表格</label>
-        <button onclick="requestCloseDashboard()" class="w-full py-1.5 px-3 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">🚪 結束並關閉（確認表格）</button>
+        <div class="dev-hide-on px-1 space-y-1">
+          <p class="text-[11px] font-bold text-slate-500">🔧 開發者模式 <span class="font-normal text-slate-400">（目前為問卷模式）</span></p>
+          <div class="flex gap-1"><input type="password" id="devPwInput" placeholder="輸入密碼" autocomplete="off" class="flex-1 min-w-0 border border-slate-200 rounded px-2 py-1 text-xs" onkeydown="if(event.key==='Enter')devUnlock()"><button onclick="devUnlock()" class="shrink-0 text-xs font-semibold bg-slate-800 text-white rounded px-2.5 py-1">進入</button></div>
+        </div>
+        <div class="dev-only px-1 space-y-1">
+          <p class="text-[11px] font-bold text-emerald-700">🔧 開發者模式中（可調整各項指標）</p>
+          <div class="flex gap-1"><button onclick="devLock()" class="flex-1 text-xs font-semibold bg-amber-500 text-white rounded px-2 py-1">🔒 鎖定成問卷模式</button><button onclick="devChangePw()" class="shrink-0 text-xs font-semibold border border-slate-200 text-slate-700 rounded px-2 py-1">改密碼</button></div>
+        </div>
+        <label class="dev-only flex items-center gap-2 px-1 text-[11px] text-slate-600" style="cursor:pointer"><input type="checkbox" id="keepNextOpen" onchange="onKeepToggle(this.checked)">🔒 下次開啟保留表格</label>
+        <button onclick="requestCloseDashboard()" class="dev-only w-full py-1.5 px-3 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">🚪 結束並關閉（確認表格）</button>
         <div class="flex items-center gap-3 px-1">
           <div class="w-9 h-9 rounded-full bg-slate-500 text-white flex items-center justify-center font-bold text-xs shrink-0" id="sidebar-avatar">--</div>
           <div class="min-w-0"><p class="text-sm font-semibold truncate">作業展示帳戶</p><p class="text-[11px] font-mono text-emerald-700 truncate" id="engine-status-label">檢查繪圖引擎...</p></div>
@@ -664,7 +677,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             </div>
             <p class="text-sm text-slate-700 mt-4">範例文字：鮮食廢棄率 8.0%，建議進貨量 120 個，營收 $376,236。</p>
           </div>
-          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <div class="dev-only bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <h3 class="text-base font-bold text-slate-800 mb-1">🎬 示範資料</h3>
             <p class="text-xs text-slate-500 mb-4">一鍵載入完全虛構的 11 月資料（30 天、9 個品群），用於展示或試用。若目前已有匯入的表格，會先詢問再清空。</p>
             <button onclick="loadDemoData()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">載入示範資料（假資料）</button>
@@ -678,12 +691,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         </main>
       </div>
 
-      <div id="page-alert-settings" class="hidden flex-1 flex-col">
+      <div id="page-alert-settings" class="dev-lock hidden flex-1 flex-col">
         <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
           <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">門市警戒線設定</span><h1 class="text-xl font-bold text-slate-800">異常指標判斷設定</h1></div><p class="text-xs text-slate-500 mt-0.5">自訂全品群報廢率（廢棄 ÷ 銷售）警戒門檻，並可為每個品群單獨調整，連動智能診斷卡即時推演</p></div>
           <button onclick="applyAlertSettings()" class="bg-blue-600 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm print:hidden">儲存門檻並查看診斷</button>
         </header>
         <main class="p-6 space-y-6">
+          <div class="dev-lock-banner items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">🔒 問卷模式：此頁條件已固定，僅供檢視。需要調整時，請在左側「開發者模式」輸入密碼。</div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <h3 class="text-base font-bold text-slate-800 mb-1">全品群報廢率判定設定（預設警戒線）</h3>
             <p class="text-xs text-slate-400 mb-4">各品群報廢率 = 品群廢棄金額 ÷ 同名品群銷售金額（取自「銷售分析」或「銷售」表）；達到警戒線即觸發警報。此處為全品群預設值，下方表格可為每個品群單獨調整；找不到同名銷售品群時，改以佔全店廢棄比判定。</p>
@@ -700,12 +714,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       </div>
 
       <!-- 8b. 店鋪條件設定（店鋪驗證條件：基本條件／人力／物流到店時間） -->
-      <div id="page-store-conditions" class="hidden flex-1 flex-col">
+      <div id="page-store-conditions" class="dev-lock hidden flex-1 flex-col">
         <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
           <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded" style="background:#ccfbf1;color:#0f766e">店鋪驗證條件</span><h1 class="text-xl font-bold text-slate-800">店鋪條件設定</h1></div><p class="text-xs text-slate-500 mt-0.5">設定門市基本條件、各班人力與物流到店時間；供智能診斷卡「證據查核」與驗證紀錄參照（不改變異常判定規則）</p></div>
           <div class="flex items-center gap-2 print:hidden"><button onclick="exportStoreCond()" class="text-xs font-semibold border border-slate-200 rounded-lg px-3 py-2 text-slate-700 bg-white">匯出設定</button><label class="text-xs font-semibold border border-slate-200 rounded-lg px-3 py-2 text-slate-700 bg-white" style="cursor:pointer">匯入設定<input type="file" accept=".json,application/json" class="hidden" style="display:none" onchange="importStoreCond(this)"></label></div>
         </header>
         <main class="p-6 space-y-6">
+          <div class="dev-lock-banner items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">🔒 問卷模式：此頁條件已固定，僅供檢視。需要調整時，請在左側「開發者模式」輸入密碼。</div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <h3 class="text-base font-bold text-slate-800 mb-1">① 店鋪基本條件（對應訪談 F02）</h3>
             <p class="text-xs text-slate-400 mb-4">填寫後會自動儲存在本機，並帶入驗證紀錄匯出。</p>
@@ -749,7 +764,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
               <div id="diagnosis-avatar-badge" class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-black bg-slate-400 text-white shadow-md shrink-0">--</div>
               <div><div class="flex items-center gap-2"><span id="diagnosis-level-tag" class="text-xs font-black uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-700">尚未匯入數據</span><span class="text-xs text-slate-500 font-mono" id="diagnosis-threshold-tag">閾值基準：15.0%</span></div><h3 id="diagnosis-headline" class="text-lg font-bold text-slate-900 mt-1">請先匯入「廢棄」報表資料以啟動智能診斷</h3><p id="diagnosis-summary-desc" class="text-xs text-slate-600 mt-0.5">尚未匯入「廢棄」表格，不產生任何廢棄數據。</p></div>
             </div>
-            <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-col w-full md:w-64 print:hidden"><div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1"><span>即時微調警戒線：</span><span class="text-amber-600 font-mono text-sm" id="diagSliderVal">15.0%</span></div><input type="range" min="1" max="30" step="0.5" value="8" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer" oninput="onDiagSliderInput(this.value)"><div class="flex justify-between text-[9px] text-slate-400 mt-1"><span>5%</span><span>15%</span><span>25%</span></div></div>
+            <div class="dev-lock bg-white p-4 rounded-xl border border-slate-200 flex flex-col w-full md:w-64 print:hidden"><div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1"><span>即時微調警戒線：</span><span class="text-amber-600 font-mono text-sm" id="diagSliderVal">15.0%</span></div><input type="range" min="1" max="30" step="0.5" value="8" class="w-full h-1.5 bg-slate-200 rounded-lg cursor-pointer" oninput="onDiagSliderInput(this.value)"><div class="flex justify-between text-[9px] text-slate-400 mt-1"><span>5%</span><span>15%</span><span>25%</span></div></div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6 dx-hide-sum">
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between"><div><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider text-purple-600">● 處方診斷卡 #01</span><span class="text-[11px] font-semibold bg-purple-50 text-purple-700 px-2 py-0.5 rounded">進貨批量</span></div><h4 class="text-base font-bold text-slate-800 mb-2" id="card1-title">品群進貨結構診斷</h4><p class="text-xs text-slate-600 leading-relaxed" id="card1-body">尚未匯入報表資料。</p></div><div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between"><span>執行優先級：</span><span class="font-bold text-slate-400" id="card1-priority">--</span></div></div>
@@ -1578,6 +1593,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
 
     // ==================== 5. 匯入與檔名檢核流程 ====================
     function openImportPage(expCat, navId) {
+      if (!devOn()) { devNeed(); return; }
       currentExpectedImportCategory = expCat; switchPage('import', navId);
       const badge = $('import-mode-badge'), vIn = $('pastedVirtualFilename');
       $('filename-check-result').classList.add('hidden');
@@ -2317,8 +2333,12 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       if (!row || !cols) return null; const set = new Set(cols), v = row.vals.reduce((a, x, i) => set.has(m.cols[i]) ? a + x : a, 0); return v > 0 ? v : null;
     }
     let alertOverrides = {};
-    function onThresholdChange(val) { alertThresholdPct = parseFloat(val); setTxt('thresholdDisplay', alertThresholdPct.toFixed(1) + '%'); $('thresholdInput').value = alertThresholdPct.toFixed(1); renderAlertThresholdTable(); renderSmartDiagnosisCards(); }
-    function onThresholdInputChange(val) { let n = parseFloat(val); if (isNaN(n)) n = 8; alertThresholdPct = Math.min(100, Math.max(0.5, n)); setTxt('thresholdDisplay', alertThresholdPct.toFixed(1) + '%'); $('thresholdRange').value = alertThresholdPct; renderAlertThresholdTable(); renderSmartDiagnosisCards(); }
+    // 門檻設定存在本機，鎖定成問卷模式後重新開啟仍維持相同條件
+    const AL_KEY = 'alert-thresholds-v1';
+    const alSave = () => { try { localStorage.setItem(AL_KEY, JSON.stringify({ pct: alertThresholdPct, ov: alertOverrides })); } catch {} };
+    try { const v = JSON.parse(localStorage.getItem(AL_KEY) || 'null'); if (v) { if (isFinite(v.pct)) alertThresholdPct = +v.pct; if (v.ov && typeof v.ov === 'object') alertOverrides = v.ov; } } catch {}
+    function onThresholdChange(val) { alertThresholdPct = parseFloat(val); setTxt('thresholdDisplay', alertThresholdPct.toFixed(1) + '%'); $('thresholdInput').value = alertThresholdPct.toFixed(1); alSave(); renderAlertThresholdTable(); renderSmartDiagnosisCards(); }
+    function onThresholdInputChange(val) { let n = parseFloat(val); if (isNaN(n)) n = 8; alertThresholdPct = Math.min(100, Math.max(0.5, n)); setTxt('thresholdDisplay', alertThresholdPct.toFixed(1) + '%'); $('thresholdRange').value = alertThresholdPct; alSave(); renderAlertThresholdTable(); renderSmartDiagnosisCards(); }
     function applyAlertSettings() { showToast('設定已儲存', `預設警戒線 ${alertThresholdPct.toFixed(1)}%，另有 ${Object.keys(alertOverrides).length} 個品群個別調整。`); setTimeout(() => switchPage('smart-diagnosis'), 350); }
     function normName(n) { return String(n || '').replace(/^\d+/, '').replace(/\s+/g, ''); }
     function computeAlertRows() {
@@ -2332,7 +2352,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         return { name: it.name, waste: it.value, sales, basis, rate, th, custom, over: rate >= th, cap: basis === 'rate' ? sales * th / 100 : totalW * th / 100 };
       });
     }
-    function refreshAlertViews() { renderAlertThresholdTable(); renderSmartDiagnosisCards(); }
+    function refreshAlertViews() { alSave(); renderAlertThresholdTable(); renderSmartDiagnosisCards(); }
     function setItemThreshold(i, val) { const r = computeAlertRows()[i]; if (!r) return; const n = parseFloat(val); if (isNaN(n) || n <= 0) delete alertOverrides[r.name]; else alertOverrides[r.name] = Math.min(100, n); refreshAlertViews(); }
     function resetItemThreshold(i) { const r = computeAlertRows()[i]; if (r) delete alertOverrides[r.name]; refreshAlertViews(); }
     function resetAllItemThresholds() { alertOverrides = {}; refreshAlertViews(); showToast('已恢復預設', '所有品群的個別警戒閥已恢復為預設警戒線。'); }
@@ -2514,6 +2534,40 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     window.addEventListener('online', () => { wxFailedFor = ''; if (wxStatus === 'offline') wxStatus = 'idle'; wxEnsure(dbState.hourly?.hourlyGroups || []); });
     window.addEventListener('offline', () => { wxStatus = 'offline'; wxStatusText(); });
 
+    // ==================== 開發者模式（問卷模式鎖定）====================
+    // 未輸入密碼＝問卷模式：隱藏匯入／資料庫／示範資料，門檻、店鋪條件、診斷警戒線只能看不能改。
+    // 注意：這是畫面上的鎖定，用來固定問卷條件，不是資安防護。
+    const DEV_PW_KEY = 'dash-dev-pw-v1', DEV_SES_KEY = 'dash-dev-on-v1', DEV_DEFAULT_PW = '0000';
+    const devHash = (t) => { let h = 2166136261; for (const ch of 'fm-dash|' + t) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+    const devOn = () => document.body.classList.contains('dev-on');
+    function devApply(on) {
+      document.body.classList.toggle('dev-on', !!on);
+      try { on ? sessionStorage.setItem(DEV_SES_KEY, '1') : sessionStorage.removeItem(DEV_SES_KEY); } catch {}
+      if (!on) { const a = document.activeElement; if (a && a.closest && a.closest('.dev-lock')) a.blur(); const cur = document.querySelector('[id^="page-"]:not(.hidden)'); if (cur && (cur.id === 'page-import' || cur.id === 'page-db-center')) switchPage('overview'); }
+    }
+    function devNeed() { showToast('問卷模式：此功能已鎖定', '請在左側「開發者模式」輸入密碼後再操作', true); }
+    function devUnlock() {
+      const el = $('devPwInput'), v = (el?.value || '').trim(); let saved = null; try { saved = localStorage.getItem(DEV_PW_KEY); } catch {}
+      if (devHash(v) === (saved || devHash(DEV_DEFAULT_PW))) { if (el) el.value = ''; devApply(true); showToast('已進入開發者模式', saved ? '可調整各項指標；完成後請按「鎖定成問卷模式」' : '目前為預設密碼 0000，建議按「改密碼」設定新密碼'); }
+      else { if (el) { el.value = ''; el.focus(); } showToast('密碼錯誤', '請再試一次', true); }
+    }
+    function devLock() {
+      try { localStorage.setItem(KEEP_KEY, '1'); } catch {} try { syncKeepUI(); } catch {}
+      devApply(false); showToast('已鎖定成問卷模式', '各項指標已固定；目前表格會保留，下次開啟同一台裝置仍是這些資料');
+    }
+    function devChangePw() {
+      if (!devOn()) { devNeed(); return; }
+      const a = prompt('請輸入新密碼（至少 4 個字元）'); if (a == null) return;
+      if (a.trim().length < 4) { showToast('密碼太短', '至少 4 個字元', true); return; }
+      const b = prompt('請再輸入一次新密碼'); if (b == null) return;
+      if (a.trim() !== b.trim()) { showToast('兩次輸入不一致', '密碼未變更', true); return; }
+      try { localStorage.setItem(DEV_PW_KEY, devHash(a.trim())); showToast('密碼已變更', '請記住新密碼；忘記時需清除瀏覽器網站資料才會回到預設'); } catch { showToast('無法儲存密碼', '此瀏覽器不允許儲存設定', true); }
+    }
+    // 鎖定區內的欄位不能被鍵盤／Tab 選到
+    document.addEventListener('focusin', (e) => { if (!devOn() && e.target.closest && e.target.closest('.dev-lock') && !e.target.classList.contains('lock-exempt')) e.target.blur(); }, true);
+    ['input', 'change'].forEach(t => document.addEventListener(t, (e) => { if (!devOn() && e.target.closest && e.target.closest('.dev-lock')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true));
+    try { if (sessionStorage.getItem(DEV_SES_KEY) === '1') document.body.classList.add('dev-on'); } catch {}
+
     // ==================== 店鋪條件設定（店鋪驗證條件）====================
     const SC_KEY = 'store-cond-v1';
     const SC_GROUPS = [['06', '飯糰'], ['07', '壽司手卷'], ['08', '便當'], ['09', '中西式主食'], ['10', '三明治'], ['11', '季節調理麵'], ['12', '熱食義麵'], ['13', '水果'], ['14', '沙拉'], ['15', '小菜'], ['17', '鮮食甜點'], ['18', '麵包'], ['19', '吐司蛋糕'], ['21', '日式粥品主食']];
@@ -2643,7 +2697,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const blob = fmt === 'json' ? new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' }) : new Blob(['\ufeff' + cols.join(',') + '\n' + rows.map(r => cols.map(c => '"' + String(r[c]).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `診斷處方驗證紀錄.${fmt}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
-    function onDiagSliderInput(val) { alertThresholdPct = parseFloat(val); setTxt('diagSliderVal', alertThresholdPct.toFixed(1) + '%'); renderSmartDiagnosisCards(); renderAlertThresholdTable(); }
+    function onDiagSliderInput(val) { alertThresholdPct = parseFloat(val); alSave(); setTxt('diagSliderVal', alertThresholdPct.toFixed(1) + '%'); renderSmartDiagnosisCards(); renderAlertThresholdTable(); }
     function renderSmartDiagnosisCards() {
       const rec = dbState.waste, banner = $('diagnosis-banner'), avatar = $('diagnosis-avatar-badge'), lTag = $('diagnosis-level-tag'), listC = $('diagnosis-item-list');
       setTxt('diagSliderVal', alertThresholdPct.toFixed(1) + '%'); setTxt('diagnosis-threshold-tag', `預設警戒線：${alertThresholdPct.toFixed(1)}%（含個別調整）`); { const ds = document.querySelector('#page-smart-diagnosis input[type=range]'); if (ds) ds.value = alertThresholdPct; }
@@ -2729,6 +2783,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       return { inout, trafficRows, hourlyRows };
     }
     async function loadDemoData() {
+      if (!devOn()) { devNeed(); return; }
       if (dbState.allRecords.length && !window.confirm('載入示範資料會先清空目前已匯入的表格，確定嗎？')) return;
       try {
         showToast('載入中', '正在產生示範資料…');
@@ -2773,6 +2828,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       out.toBlob(b => { if (!b) { showToast('匯出失敗', '瀏覽器不支援。', true); return; } const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); showToast('圖片已產生', `${nm}（共 ${items.length} 張圖表）。若沒有自動下載，請長按圖片儲存。`); }, 'image/png');
     }
     function switchPage(target, explicitSubNavId) {
+      if ((target === 'db-center' || target === 'import') && !devOn()) { devNeed(); target = 'overview'; explicitSubNavId = undefined; }
       const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
       if (target !== 'system-settings') window.__lastPage = target === 'hourly-detail' ? 'hourly-overview' : target;
       else setTimeout(() => { const el = document.getElementById('export-target-name'); if (el) el.innerText = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[window.__lastPage]) || '總覽儀表板'; }, 0);
@@ -2814,6 +2870,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       await openDatabase();
       if (keep) await refreshStateFromDB(); else await clearAllStoredTables();
       syncKeepUI();
+      try { const t = alertThresholdPct; if ($('thresholdRange')) $('thresholdRange').value = t; if ($('thresholdInput')) $('thresholdInput').value = t.toFixed(1); setTxt('thresholdDisplay', t.toFixed(1) + '%'); const ds = document.querySelector('input[oninput^="onDiagSliderInput"]'); if (ds) ds.value = t; setTxt('diagSliderVal', t.toFixed(1) + '%'); } catch {}
       switchPage('overview');
       if (keep && dbState.allRecords.length) showToast('已載入保留的表格', `共 ${dbState.allRecords.length} 筆報表（上次選擇保留）。若要恢復每次開啟自動清空，請取消左下角「下次開啟保留表格」。`);
     });
