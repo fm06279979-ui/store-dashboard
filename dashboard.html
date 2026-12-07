@@ -2568,7 +2568,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     // ==================== 開發者模式（問卷模式鎖定）====================
     // 未輸入密碼＝問卷模式：隱藏匯入／資料庫／示範資料，門檻、店鋪條件、診斷警戒線只能看不能改。
     // 注意：這是畫面上的鎖定，用來固定問卷條件，不是資安防護。
-    const DEV_PW_KEY = 'dash-dev-pw-v1', DEV_SES_KEY = 'dash-dev-on-v1', DEV_DEFAULT_PW = '0000';
+    const DEV_PW_KEY = 'dash-dev-pw-v1', DEV_SES_KEY = 'dash-dev-on-v1', DEV_DEFAULT_PW = '104050834';
     const devHash = (t) => { let h = 2166136261; for (const ch of 'fm-dash|' + t) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
     const devOn = () => document.body.classList.contains('dev-on');
     function devApply(on) {
@@ -2579,7 +2579,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function devNeed() { showToast('問卷模式：此功能已鎖定', '請在左側「開發者模式」輸入密碼後再操作', true); }
     function devUnlock() {
       const el = $('devPwInput'), v = (el?.value || '').trim(); let saved = null; try { saved = localStorage.getItem(DEV_PW_KEY); } catch {}
-      if (devHash(v) === (saved || devHash(DEV_DEFAULT_PW))) { if (el) el.value = ''; devApply(true); showToast('已進入開發者模式', saved ? '可調整各項指標；完成後請按「鎖定成問卷模式」' : '目前為預設密碼 0000，建議按「改密碼」設定新密碼'); }
+      if (devHash(v) === (saved || devHash(DEV_DEFAULT_PW))) { if (el) el.value = ''; devApply(true); showToast('已進入開發者模式', saved ? '可調整各項指標；完成後請按「鎖定成問卷模式」' : '目前使用預設密碼；需要時可按「改密碼」另設'); }
       else { if (el) { el.value = ''; el.focus(); } showToast('密碼錯誤', '請再試一次', true); }
     }
     function devLock() {
