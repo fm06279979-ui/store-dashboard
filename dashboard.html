@@ -1944,11 +1944,25 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     const isNarrow = () => !!(NARROW_MQ && NARROW_MQ.matches);
     const CHART_LINE_ON_NARROW = new Set(['overviewTrendChart', 'monthDailyChart', 'dailySalesTrendChart', 'trafficHourlyChart', 'trafficHoursChart', 'salesDailyChart', 'crossWeekdayChart', 'crossVsChart', 'hourlyDailyAllChart', 'hourlyAllHoursChart', 'hourlyDetailHoursChart']);
     const CHART_HBAR_ON_NARROW = new Set(['hourlyGroupRankChart', 'crossMatrixChart']);
+    // 不論螢幕寬度都用折線圖、點放大，滑鼠移到該日期附近即顯示當天各項金額
+    const CHART_ALWAYS_LINE = new Set(['overviewTrendChart', 'crossVsChart']);
+    function bigPointLine(data, options) {
+      const n = (data.labels || []).length, single = (data.datasets || []).length === 1;
+      const ds = (data.datasets || []).map(d => {
+        const isBar = (d.type || 'bar') === 'bar', c = isBar ? mainColor(d.backgroundColor) : (d.borderColor || mainColor(d.backgroundColor));
+        const { barPercentage, categoryPercentage, order, ...rest } = d;
+        return { ...rest, type: 'line', borderColor: c, backgroundColor: hexA(c, 0.12), pointBackgroundColor: '#fff', pointBorderColor: c, pointBorderWidth: 2.5, pointRadius: n > 45 ? 4 : 5.5, pointHoverRadius: 9, pointHoverBorderWidth: 3, pointHitRadius: 14, borderWidth: 3, tension: 0.25, fill: single ? 'origin' : false, spanGaps: true };
+      });
+      const o = options || {}, sc = { ...(o.scales || {}) };
+      if (sc.y1) sc.y1 = { ...sc.y1, grid: { ...(sc.y1.grid || {}), drawOnChartArea: false } };
+      return { data: { ...data, datasets: ds }, options: { ...o, scales: sc, interaction: { mode: 'index', intersect: false }, plugins: { ...(o.plugins || {}), tooltip: { ...((o.plugins || {}).tooltip || {}), mode: 'index', intersect: false, padding: 10, bodyFont: { size: 14 }, titleFont: { size: 14 }, callbacks: { label: (ctx) => ` ${ctx.dataset.label}：${ctx.parsed.y == null ? '--' : '$' + Math.round(ctx.parsed.y).toLocaleString()}` } } } } };
+    }
     const chartArgs = {}, chartModes = {};
     const hexA = (c, a) => { const m = /^#([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return c; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
     const mainColor = (bg) => { if (!Array.isArray(bg)) return bg || '#6366f1'; const cnt = {}; bg.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; }); return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '#6366f1'; };
     function chartForDevice(id, type, data, options) {
       const narrow = isNarrow();
+      if (CHART_ALWAYS_LINE.has(id)) { const v = bigPointLine(data, options); return { mode: 'bigline', type: 'line', data: v.data, options: v.options }; }
       if (narrow && CHART_LINE_ON_NARROW.has(id) && type === 'bar') {
         const n = (data.labels || []).length, single = (data.datasets || []).length === 1;
         const ds = (data.datasets || []).map(d => {
