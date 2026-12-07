@@ -1865,14 +1865,14 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     async function handleCloseChoice(shouldClear) {
       $('closeConfirmModal').classList.add('hidden');
-      if (shouldClear) { try { localStorage.removeItem(KEEP_KEY); } catch {} syncKeepUI(); await clearAllStoredTables(); exitConfirmed = true; showToast('已清除所有表格', '所有表格與廢棄數據已清除，現在可直接關閉分頁或視窗。'); }
-      else { try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true; showToast('已保留所有表格', '表格資料已安全保留，下次開啟將自動載入，現在可關閉分頁或視窗。'); }
-      setTimeout(() => { try { window.close(); } catch {} }, 450);
+      if (shouldClear) { try { localStorage.removeItem(KEEP_KEY); } catch {} syncKeepUI(); await clearAllStoredTables(); exitConfirmed = true; showToast('已清除所有表格', '所有表格與廢棄數據已清除。分頁將在 4 秒後關閉；若沒有自動關閉，請直接關閉分頁。', false, 8000); }
+      else { try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true; showToast('已保留所有表格', '表格資料已安全保留，下次開啟將自動載入。分頁將在 4 秒後關閉；若沒有自動關閉，請直接關閉分頁。', false, 8000); }
+      setTimeout(() => { try { window.close(); } catch {} }, 4000);
     }
     window.addEventListener('beforeunload', (e) => {
       if (dbState.allRecords.length > 0 && !exitConfirmed && localStorage.getItem(KEEP_KEY) !== '1') {
         e.preventDefault(); e.returnValue = '目前資料庫尚有表格資料，是否清除所有表格？'; pageIsUnloading = false;
-        setTimeout(() => { if (!pageIsUnloading) openCloseConfirmModal(); }, 150);
+        setTimeout(() => { if (!pageIsUnloading && document.visibilityState === 'visible') openCloseConfirmModal(); }, 700);
       }
     });
     window.addEventListener('pagehide', () => { pageIsUnloading = true; });
@@ -2863,12 +2863,12 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
 
     // ==================== 10. 工具函式與初始化 ====================
-    function showToast(title, desc, isErr = false) {
+    function showToast(title, desc, isErr = false, ms = 3600) {
       const t = $('toast'), ic = $('toast-icon');
       setTxt('toast-title', maskText(title)); setTxt('toast-desc', maskText(desc));
       ic.innerText = isErr ? '✖' : '✔'; ic.className = isErr ? 'text-rose-400 text-lg' : 'text-emerald-400 text-lg';
       t.classList.remove('translate-y-[-100px]', 'opacity-0'); t.classList.add('translate-y-0', 'opacity-100');
-      setTimeout(() => { t.classList.add('translate-y-[-100px]', 'opacity-0'); t.classList.remove('translate-y-0', 'opacity-100'); }, 3600);
+      clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => { t.classList.add('translate-y-[-100px]', 'opacity-0'); t.classList.remove('translate-y-0', 'opacity-100'); }, ms);
     }
     function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 

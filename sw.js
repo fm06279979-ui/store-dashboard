@@ -1,5 +1,5 @@
 /* 門市看板：離線快取（第一次需連網開啟一次，之後斷網也能使用） */
-const VER = 'mendian-20261207-1815';
+const VER = 'mendian-20261207-1830';
 const SHELL = ['./', './index.html', './dashboard.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 const CDN = ['https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
 
