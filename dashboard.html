@@ -237,6 +237,21 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
   </div>
 
   <!-- 關閉前確認視窗 -->
+  <div id="qIdModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div><p class="text-xs font-bold text-indigo-600">匯出前（1／2）</p><h3 class="text-lg font-bold text-slate-900 mt-1">請選擇您的身分</h3><p class="text-sm text-slate-500 mt-1">僅用於問卷統計分類。</p></div>
+      <div class="grid grid-cols-1 gap-2" id="qIdOpts"></div>
+      <div class="flex justify-end gap-2"><button onclick="qModalClose()" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">取消</button><button onclick="qIdNext()" class="bg-indigo-600 text-white text-sm font-semibold px-5 py-2 rounded-lg">下一步</button></div>
+    </div>
+  </div>
+  <div id="qPhoneModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div><p class="text-xs font-bold text-indigo-600">匯出前（2／2）</p><h3 class="text-lg font-bold text-slate-900 mt-1">請留下行動電話（發放受訪獎勵用）</h3><p class="text-sm text-slate-500 mt-1">請填台灣手機號碼 10 碼（09 開頭）。只用於聯繫發放獎勵，統計時與作答資料分開處理；不需要獎勵可直接略過。</p></div>
+      <input id="qPhoneInput" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="例：0912345678" class="w-full border border-slate-300 rounded-lg px-4 py-3 text-lg tracking-wider" onkeydown="if(event.key==='Enter')qPhoneDone(false)">
+      <p id="qPhoneErr" class="text-sm text-rose-600 font-semibold hidden">號碼格式不正確，請輸入 09 開頭的 10 碼手機號碼。</p>
+      <div class="flex flex-wrap justify-between gap-2"><button onclick="qModalBack()" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">← 上一步</button><div class="flex gap-2"><button onclick="qPhoneDone(true)" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">略過</button><button onclick="qPhoneDone(false)" class="bg-indigo-600 text-white text-sm font-semibold px-5 py-2 rounded-lg">完成並匯出</button></div></div>
+    </div>
+  </div>
   <div id="closeConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
       <div class="flex items-start gap-3">
@@ -269,7 +284,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
   <div class="flex h-screen overflow-hidden">
     <!-- 左側導航欄 -->
     <aside class="w-64 bg-white border-r border-slate-200 flex flex-col flex-shrink-0 print:hidden">
-      <div class="h-16 flex items-center px-6 border-b border-slate-100"><span class="text-xl font-bold text-blue-600">⚡ 門市智能看板</span></div>
+      <div class="flex flex-col justify-center px-6 py-3 border-b border-slate-100" style="min-height:4rem;flex-shrink:0"><span class="text-xl font-bold text-blue-600">⚡ 門市智能看板</span><span class="text-[11px] font-semibold text-slate-600 leading-snug mt-1">專案：店舖異常智能診斷卡開發與建議行動準確性驗證</span><span class="text-[11px] text-slate-400">作者：fm06279979</span></div>
       <div class="px-5 py-3 bg-slate-50 border-b border-slate-100 space-y-1">
         <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">當前資料庫門市</p>
         <p class="text-sm font-bold text-slate-800" id="sidebar-store-name">尚未匯入</p>
@@ -785,7 +800,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           <div class="flex flex-wrap items-start justify-between gap-2"><div><h4 class="text-base font-bold text-slate-800">📝 問卷作答與操作紀錄</h4><p class="text-xs text-slate-500 mt-0.5">上方各品群的「病因判定」「改善建議」可用下拉選單修改，選擇會自動儲存在本機。系統也會記錄看過哪些頁面、圖表數據與每次修改，可匯出 CSV 交回統計。</p></div><span class="text-xs font-semibold text-slate-500" id="q-stat"></span></div>
           <div class="flex flex-wrap items-end gap-3">
             <label class="text-sm text-slate-700 font-semibold">填答者代號<input id="q-rid" class="block mt-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" style="width:200px" placeholder="例：A01（勿填真實姓名）" onchange="qSetRid(this.value)"></label>
-            <button onclick="qExportCsv()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">⬇ 匯出作答與操作紀錄 CSV</button>
+            <button onclick="qExportStart()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">⬇ 匯出作答與操作紀錄 CSV</button>
             <button onclick="qNewSession()" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">🔄 開始新填答（清除作答與紀錄）</button>
           </div>
           <p class="text-xs text-slate-400">匯出的 CSV 可在網站入口的「📊 問卷結果統計」頁一次上傳多份做統計（檔案只在你的瀏覽器處理，不會上傳到網路）。</p>
@@ -2649,18 +2664,39 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       if ((qLog.length || Object.keys(qAns).length) && !confirm('確定開始新填答？目前的作答與操作紀錄會清除（請先匯出 CSV）。')) return;
       qAns = {}; qLog = []; qMeta = { rid: '', sid: qNewSid(), start: new Date().toISOString() }; qlog('開始填答', '', '', qMeta.sid); renderSmartDiagnosisCards(); qStat(); showToast('已開始新填答', '作答與紀錄已清空，請填寫填答者代號');
     }
+    const Q_ROLES = ['營業擔當', '營業所長', '外部人士', '總部人員'];
+    let qRolePick = '';
+    function qExportStart() {
+      qRolePick = qMeta.role || '';
+      $('qIdOpts').innerHTML = Q_ROLES.map((r, n) => `<label class="flex items-center gap-3 border border-slate-200 rounded-xl px-4 py-3 text-base font-semibold text-slate-800" style="cursor:pointer"><input type="radio" name="qRole" value="${r}" ${r === qRolePick ? 'checked' : ''} onchange="qRolePick=this.value" style="width:20px;height:20px">${n + 1}. ${r}</label>`).join('');
+      $('qIdModal').classList.remove('hidden');
+    }
+    function qModalClose() { $('qIdModal').classList.add('hidden'); $('qPhoneModal').classList.add('hidden'); }
+    function qModalBack() { $('qPhoneModal').classList.add('hidden'); $('qIdModal').classList.remove('hidden'); }
+    function qIdNext() {
+      if (!qRolePick) { showToast('請先選擇身分', '四個選項擇一', true); return; }
+      qMeta.role = qRolePick; qSave(); $('qIdModal').classList.add('hidden');
+      $('qPhoneInput').value = qMeta.phone || ''; $('qPhoneErr').classList.add('hidden'); $('qPhoneModal').classList.remove('hidden'); setTimeout(() => $('qPhoneInput').focus(), 50);
+    }
+    function qPhoneDone(skip) {
+      let v = skip ? '' : String($('qPhoneInput').value || '').replace(/[\s-]/g, '').replace(/^\+?886/, '0');
+      if (!skip && v && !/^09\d{8}$/.test(v)) { $('qPhoneErr').classList.remove('hidden'); return; }
+      qMeta.phone = v; qSave(); $('qPhoneModal').classList.add('hidden'); qExportCsv();
+    }
     const qCsvCell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     function qExportCsv() {
       const over = dxOver(), t0 = new Date(qMeta.start).getTime(), rid = maskText(qMeta.rid || '未填代號');
       qlog('匯出作答紀錄', '', '', `${over.length} 個超標品群`);
       const cols = ['填答者', '場次', '序號', '時間', '經過秒數', '模式', '類型', '頁面', '對象', '修改前／原值', '選擇／數值', '系統建議', '與系統一致'];
       const rows = qLog.map((e, n) => [rid, qMeta.sid, n + 1, new Date(e.t).toLocaleString('zh-TW', { hour12: false }), Math.round((new Date(e.t).getTime() - t0) / 1000), e.mode, e.type, e.page, maskText(e.target), maskText(e.before), maskText(e.after), e.sys, e.sys ? (e.after === e.sys ? 1 : 0) : '']);
-      const now = new Date(), base = rows.length;
+      const now = new Date();
+      rows.unshift([rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '受訪者身分', '', '', '', qMeta.role || '', '', ''], [rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '獎勵聯絡電話', '', '', '', qMeta.phone || '', '', '']);
+      const base = rows.length;
       over.forEach((i, n) => { const qa = qaGet(i); [['最終病因判定', qa.cause, qa.sys.cause], ['最終改善建議一', qa.act1, qa.sys.act1], ['最終改善建議二', qa.act2, qa.sys.act2]].forEach(([ty, v, sv], m) => rows.push([rid, qMeta.sid, base + n * 3 + m + 1, now.toLocaleString('zh-TW', { hour12: false }), Math.round((now - t0) / 1000), '', ty, '智能診斷卡', maskText(i.name), `報廢率 ${i.rate.toFixed(1)}%／警戒 ${i.th.toFixed(1)}%`, v, sv, v === sv ? 1 : 0])); if (qa.note) rows.push([rid, qMeta.sid, '', now.toLocaleString('zh-TW', { hour12: false }), '', '', '最終補充說明', '智能診斷卡', maskText(i.name), '', maskText(qa.note), '', '']); });
       const csv = '﻿' + cols.join(',') + '\n' + rows.map(r => r.map(qCsvCell).join(',')).join('\n');
       const stamp = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `問卷紀錄_${String(rid).replace(/[^\w一-鿿-]/g, '')}_${stamp}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-      showToast('已匯出作答紀錄', `${rows.length} 列（操作 ${base} 筆＋最終判定 ${rows.length - base} 筆）`, false, 6000);
+      showToast('已匯出作答紀錄', `${rows.length} 列（身分：${qMeta.role || '未填'}；最終判定 ${rows.length - base} 筆）`, false, 6000);
     }
     // ---- 問卷資料包：開發者把資料與條件打包，受訪者在自己的裝置載入 ----
     async function qPackExport() {

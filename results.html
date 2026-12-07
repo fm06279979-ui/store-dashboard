@@ -37,10 +37,23 @@
   .tabs button{border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 14px;font-size:15px;cursor:pointer}
   .tabs button.act{background:#1e293b;color:#fff;border-color:#1e293b}
   #out{display:none}
+  #gate{position:fixed;inset:0;background:#f1f5f9;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  #gate .box{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:26px 24px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+  #gate input{width:100%;font-size:18px;padding:12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;margin:12px 0 8px}
+  body.locked .wrap{display:none}
+  .sep{border:2px solid #a78bfa;background:#faf5ff}
   @media print{.noprint{display:none!important}body{background:#fff;padding:0}.card{break-inside:avoid}}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="gate"><div class="box">
+  <div style="font-size:34px">🔒</div><h2 style="margin-top:6px">問卷結果統計</h2>
+  <p class="muted">此頁含受訪者資料，請輸入密碼（與看板開發者模式相同）。</p>
+  <input type="password" id="gpw" placeholder="輸入密碼" autocomplete="off" onkeydown="if(event.key==='Enter')gUnlock()">
+  <p id="gerr" style="color:#e11d48;font-size:15px;display:none;margin:0 0 8px">密碼錯誤，請再試一次</p>
+  <button class="btn b1" style="width:100%" onclick="gUnlock()">進入</button>
+  <p class="muted" style="margin-top:12px"><a href="./">← 回入口頁</a></p>
+</div></div>
 <div class="wrap">
   <div class="noprint" style="margin-bottom:8px"><a href="./">← 回入口頁</a>　<a href="dashboard.html">開啟看板</a></div>
   <h1>📊 問卷結果統計</h1>
@@ -68,6 +81,14 @@
     <div class="card"><h2>四、頁面瀏覽</h2><p class="muted">停留秒數＝進入該頁到下一次換頁或離開畫面的時間（單次上限 30 分鐘）。</p><div class="tw"><table id="tPage"></table></div></div>
     <div class="card"><h2>五、最常查看的數據（滑鼠停在圖表點上）</h2><div class="tw"><table id="tData"></table></div></div>
     <div class="card"><h2>六、修改紀錄明細</h2><div class="tw" style="max-height:520px;overflow:auto"><table id="tChg"></table></div></div>
+    <div class="card sep">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div><h2>七、受訪者身分與獎勵聯絡（獨立區，不併入上方統計）</h2><p class="muted">身分與手機號碼只在這一區顯示與下載；上方各報表與「下載統計 CSV」都不含這兩項。手機號碼列表列印時不會印出。</p></div>
+        <div class="noprint"><button class="btn b2" onclick="dlReward()">⬇ 下載身分與獎勵名單 CSV</button></div>
+      </div>
+      <h3 style="margin:14px 0 4px;font-size:18px">身分分布與一致率</h3><div class="tw"><table id="tRole"></table></div>
+      <h3 class="noprint" style="margin:18px 0 4px;font-size:18px">獎勵聯絡名單</h3><div class="tw noprint"><table id="tPhone"></table></div>
+    </div>
   </div>
 </div>
 <script>
@@ -122,7 +143,8 @@ function render() {
     const c = fin('最終病因判定'), a1 = fin('最終改善建議一');
     const dur = Math.max(0, ...s.rows.map(r => isFinite(r.sec) ? r.sec : 0));
     const pages = new Set(s.rows.filter(r => r['類型'] === '瀏覽頁面').map(r => r['對象']));
-    return { rid: s.rid, sid: s.sid, start: (s.rows.find(r => r['類型'] === '開始填答') || s.rows[0] || {})['時間'] || '', dur, ops: s.rows.filter(r => !/^最終/.test(r['類型'])).length,
+    const meta = (t) => { const m = s.rows.filter(r => r['類型'] === t).pop(); return m ? m['選擇／數值'] : ''; };
+    return { role: meta('受訪者身分'), phone: meta('獎勵聯絡電話'), rid: s.rid, sid: s.sid, start: (s.rows.find(r => r['類型'] === '開始填答') || s.rows[0] || {})['時間'] || '', dur, ops: s.rows.filter(r => !/^最終|^受訪者身分$|^獎勵聯絡電話$/.test(r['類型'])).length,
       pages: pages.size, views: s.rows.filter(r => r['類型'] === '查看數據').length, chg: s.rows.filter(r => /^修改/.test(r['類型'])).length,
       groups: c.length, cOk: c.filter(r => r['與系統一致'] === '1').length, aOk: a1.filter(r => r['與系統一致'] === '1').length, aN: a1.length };
   });
@@ -148,7 +170,7 @@ function render() {
   // 頁面
   const pg = {};
   ss.forEach(s => {
-    const ev = s.rows.filter(r => isFinite(r.sec) && !/^最終/.test(r['類型'])).sort((a, b) => a.sec - b.sec);
+    const ev = s.rows.filter(r => isFinite(r.sec) && !/^最終|^受訪者身分$|^獎勵聯絡電話$/.test(r['類型'])).sort((a, b) => a.sec - b.sec);
     let cur = null, since = 0; const seen = new Set();
     const close = (t) => { if (cur) { const p = pg[cur]; p.sec += Math.min(1800, Math.max(0, t - since)); } };
     ev.forEach(r => {
@@ -166,10 +188,20 @@ function render() {
   const top = Object.values(dv).sort((a, b) => b.people.size - a.people.size || b.n - a.n).slice(0, 30);
   $('tData').innerHTML = '<tr><th>圖表</th><th>日期／項目</th><th>當時數值</th><th>查看人數</th><th>查看次數</th></tr>'
     + (top.length ? top.map(d => `<tr><td>${esc(d.chart)}</td><td>${esc(d.label)}</td><td style="font-size:14px;color:#475569">${esc(d.val)}</td><td class="n">${d.people.size}</td><td class="n">${d.n}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">沒有查看數據的紀錄（滑鼠停在圖表點上 0.6 秒以上才會記錄）</td></tr>');
+  // 七、身分與獎勵（獨立）
+  const roles = {}; respStats.forEach(r => { const k = r.role || '（未填）'; const o = roles[k] || (roles[k] = { n: 0, g: 0, cOk: 0, aN: 0, aOk: 0 }); o.n++; o.g += r.groups; o.cOk += r.cOk; o.aN += r.aN; o.aOk += r.aOk; });
+  const ORDER = ['營業擔當', '營業所長', '外部人士', '總部人員', '（未填）'];
+  $('tRole').innerHTML = '<tr><th>身分</th><th>人數</th><th>占比</th><th>病因一致率</th><th>改善建議一一致率</th></tr>' + Object.entries(roles).sort((a, b) => (ORDER.indexOf(a[0]) + 99) % 99 - (ORDER.indexOf(b[0]) + 99) % 99).map(([k, o]) => `<tr><td><b>${esc(k)}</b></td><td class="n">${o.n}</td><td class="n">${pct(o.n, n)}%</td><td class="n">${tagP(pct(o.cOk, o.g))}</td><td class="n">${tagP(pct(o.aOk, o.aN))}</td></tr>`).join('');
+  $('tPhone').innerHTML = '<tr><th>填答者</th><th>身分</th><th>行動電話</th><th>場次</th></tr>' + respStats.map(r => `<tr><td>${esc(r.rid)}</td><td>${esc(r.role || '（未填）')}</td><td style="font-variant-numeric:tabular-nums">${r.phone ? esc(r.phone) : '<span class="muted">未留（略過）</span>'}</td><td>${esc(r.sid)}</td></tr>`).join('');
   // 修改明細
   const ch = []; ss.forEach(s => s.rows.filter(r => /^修改|外部干擾標註|填寫補充說明/.test(r['類型'])).forEach(r => ch.push({ ...r, rid: s.rid })));
   $('tChg').innerHTML = '<tr><th>填答者</th><th>時間</th><th>類型</th><th>品群</th><th>修改前</th><th>修改後</th><th>系統建議</th></tr>'
     + (ch.length ? ch.map(r => `<tr><td>${esc(r.rid)}</td><td>${esc(r['時間'])}</td><td>${esc(r['類型'])}</td><td>${esc(r['對象'])}</td><td>${esc(r['修改前／原值'])}</td><td><b>${esc(r['選擇／數值'])}</b></td><td>${esc(r['系統建議'])}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">沒有修改紀錄</td></tr>');
+}
+function dlReward() {
+  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '\ufeff' + [['填答者', '場次', '身分', '行動電話'], ...respStats.map(r => [r.rid, r.sid, r.role, r.phone ? '="' + r.phone + '"' : ''])].map(r => r.map(q).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = '受訪者身分與獎勵名單.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
 function dlSummary() {
   const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -181,6 +213,14 @@ function dlSummary() {
   const csv = '﻿' + L.map(r => r.map(q).join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = '問卷結果統計.csv'; document.body.appendChild(a); a.click(); a.remove();
 }
+const DEV_PW_KEY = 'dash-dev-pw-v1', DEV_DEFAULT_PW = '104050834', G_SES = 'results-unlocked-v1';
+const devHash = (t) => { let h = 2166136261; for (const ch of 'fm-dash|' + t) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+function gUnlock() {
+  const v = ($('gpw').value || '').trim(); let saved = null; try { saved = localStorage.getItem(DEV_PW_KEY); } catch {}
+  if (devHash(v) === devHash(DEV_DEFAULT_PW) || (saved && devHash(v) === saved)) { document.body.classList.remove('locked'); $('gate').style.display = 'none'; try { sessionStorage.setItem(G_SES, '1'); } catch {} }
+  else { $('gerr').style.display = 'block'; $('gpw').value = ''; $('gpw').focus(); }
+}
+try { if (sessionStorage.getItem(G_SES) === '1') { document.body.classList.remove('locked'); $('gate').style.display = 'none'; } } catch {}
 $('fi').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
 const dz = $('drop');
 ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('on'); }));
