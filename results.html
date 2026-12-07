@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>問卷結果統計｜門市智能看板</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:#f1f5f9;color:#0f172a;font-size:17px;line-height:1.6;padding:24px 16px 60px}
+  .wrap{max-width:1180px;margin:0 auto}
+  a{color:#2563eb}
+  h1{font-size:28px;margin:0 0 4px}
+  h2{font-size:21px;margin:0 0 4px}
+  .muted{color:#64748b;font-size:15px}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px 20px;margin-top:16px}
+  .drop{border:2px dashed #94a3b8;border-radius:16px;background:#fff;padding:28px 20px;text-align:center;cursor:pointer;margin-top:16px}
+  .drop.on{border-color:#2563eb;background:#eff6ff}
+  .btn{display:inline-block;border:0;border-radius:12px;padding:11px 18px;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none}
+  .b1{background:#2563eb;color:#fff}.b2{background:#fff;color:#1e293b;border:1.5px solid #cbd5e1}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}
+  .kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px}
+  .kpi b{display:block;font-size:26px;line-height:1.2}
+  .kpi span{font-size:14px;color:#64748b}
+  .tw{overflow-x:auto;margin-top:10px}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{border-bottom:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f8fafc;color:#334155;white-space:nowrap;position:sticky;top:0}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bar{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:14px}
+  .bar i{display:block;height:12px;border-radius:6px;background:#3b82f6;min-width:2px}
+  .bar i.sys{background:#16a34a}
+  .tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px}
+  .ok{background:#dcfce7;color:#166534}.no{background:#fee2e2;color:#991b1b}.mid{background:#fef3c7;color:#92400e}
+  .files{font-size:14px;color:#475569;margin-top:8px}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tabs button{border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:5px 14px;font-size:15px;cursor:pointer}
+  .tabs button.act{background:#1e293b;color:#fff;border-color:#1e293b}
+  #out{display:none}
+  @media print{.noprint{display:none!important}body{background:#fff;padding:0}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="noprint" style="margin-bottom:8px"><a href="./">← 回入口頁</a>　<a href="dashboard.html">開啟看板</a></div>
+  <h1>📊 問卷結果統計</h1>
+  <p class="muted">上傳看板「智能診斷卡」匯出的「問卷紀錄_….csv」，可一次選多份。檔案只在你的瀏覽器裡計算，不會上傳到網路或 GitHub。</p>
+
+  <div class="drop noprint" id="drop" onclick="document.getElementById('fi').click()">
+    <div style="font-size:40px">📂</div>
+    <div style="font-size:19px;font-weight:700">點這裡選擇 CSV，或把檔案拖進來</div>
+    <div class="muted">可多選；同一位填答者重複上傳同一場次會自動去重</div>
+    <input type="file" id="fi" accept=".csv,text/csv" multiple style="display:none">
+  </div>
+  <div class="files noprint" id="files"></div>
+
+  <div id="out">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div><h2>一、整體概況</h2><p class="muted">「一致率」＝填答者最終選擇與系統建議相同的比例（只計超標品群）。</p></div>
+        <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn b2" onclick="dlSummary()">⬇ 下載統計 CSV</button><button class="btn b2" onclick="window.print()">🖨 列印／存 PDF</button><button class="btn b2" onclick="resetAll()">清空重來</button></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="card"><h2>二、各填答者</h2><div class="tw"><table id="tResp"></table></div></div>
+    <div class="card"><h2>三、各品群判定統計</h2><p class="muted">綠色長條＝系統建議的代碼；藍色＝其他選擇。</p>
+      <div class="tabs noprint" id="tabs"></div><div class="tw"><table id="tGroup"></table></div></div>
+    <div class="card"><h2>四、頁面瀏覽</h2><p class="muted">停留秒數＝進入該頁到下一次換頁或離開畫面的時間（單次上限 30 分鐘）。</p><div class="tw"><table id="tPage"></table></div></div>
+    <div class="card"><h2>五、最常查看的數據（滑鼠停在圖表點上）</h2><div class="tw"><table id="tData"></table></div></div>
+    <div class="card"><h2>六、修改紀錄明細</h2><div class="tw" style="max-height:520px;overflow:auto"><table id="tChg"></table></div></div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
+const fmtP = (v) => v == null ? '—' : v + '%';
+const tagP = (v) => v == null ? '—' : `<span class="tag ${v >= 80 ? 'ok' : v >= 50 ? 'mid' : 'no'}">${v}%</span>`;
+const fmtSec = (s) => { s = Math.round(s || 0); const m = Math.floor(s / 60); return m ? `${m} 分 ${s % 60} 秒` : `${s} 秒`; };
+let sessions = {}; // key: rid|sid → { rid, sid, rows:[], files:Set }
+
+function parseCSV(text) {
+  text = text.replace(/^﻿/, ''); const out = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); out.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); out.push(row); }
+  return out.filter(r => r.length > 1 || (r[0] || '').trim());
+}
+const COLS = ['填答者', '場次', '序號', '時間', '經過秒數', '模式', '類型', '頁面', '對象', '修改前／原值', '選擇／數值', '系統建議', '與系統一致'];
+async function addFiles(list) {
+  const bad = [];
+  for (const f of list) {
+    const rows = parseCSV(await f.text()); const h = rows[0] || [];
+    const idx = Object.fromEntries(COLS.map(c => [c, h.indexOf(c)]));
+    if (idx['類型'] < 0 || idx['填答者'] < 0) { bad.push(f.name); continue; }
+    rows.slice(1).forEach(r => {
+      const o = Object.fromEntries(COLS.map(c => [c, idx[c] >= 0 ? (r[idx[c]] ?? '') : '']));
+      const key = o['填答者'] + '|' + o['場次'];
+      const s = sessions[key] || (sessions[key] = { rid: o['填答者'], sid: o['場次'], rows: [], seen: new Set(), files: new Set() });
+      const sig = [o['序號'], o['時間'], o['類型'], o['對象'], o['選擇／數值']].join('|'); if (s.seen.has(sig)) return; s.seen.add(sig);
+      o.sec = parseFloat(o['經過秒數']); s.rows.push(o); s.files.add(f.name);
+    });
+  }
+  if (bad.length) alert('以下檔案不是看板匯出的問卷紀錄，已略過：\n' + bad.join('\n'));
+  render();
+}
+function resetAll() { sessions = {}; $('out').style.display = 'none'; $('files').innerHTML = ''; }
+
+let groupStats = [], respStats = [], gTab = '最終病因判定';
+function render() {
+  const ss = Object.values(sessions); if (!ss.length) return;
+  $('out').style.display = 'block';
+  $('files').innerHTML = `已載入 <b>${ss.length}</b> 份填答：` + ss.map(s => esc(s.rid) + '（' + esc([...s.files].join('、')) + '）').join('；');
+  // 各填答者
+  respStats = ss.map(s => {
+    const fin = (t) => s.rows.filter(r => r['類型'] === t);
+    const c = fin('最終病因判定'), a1 = fin('最終改善建議一');
+    const dur = Math.max(0, ...s.rows.map(r => isFinite(r.sec) ? r.sec : 0));
+    const pages = new Set(s.rows.filter(r => r['類型'] === '瀏覽頁面').map(r => r['對象']));
+    return { rid: s.rid, sid: s.sid, start: (s.rows.find(r => r['類型'] === '開始填答') || s.rows[0] || {})['時間'] || '', dur, ops: s.rows.filter(r => !/^最終/.test(r['類型'])).length,
+      pages: pages.size, views: s.rows.filter(r => r['類型'] === '查看數據').length, chg: s.rows.filter(r => /^修改/.test(r['類型'])).length,
+      groups: c.length, cOk: c.filter(r => r['與系統一致'] === '1').length, aOk: a1.filter(r => r['與系統一致'] === '1').length, aN: a1.length };
+  });
+  const sum = (k) => respStats.reduce((x, r) => x + r[k], 0), n = respStats.length;
+  $('kpis').innerHTML = [
+    [n, '份填答'], [fmtSec(sum('dur') / n), '平均作答時間'], [Math.round(sum('ops') / n), '平均操作筆數'], [Math.round(sum('views') / n * 10) / 10, '平均查看數據次數'],
+    [fmtP(pct(sum('cOk'), sum('groups'))), '病因判定一致率'], [fmtP(pct(sum('aOk'), sum('aN'))), '改善建議一一致率'], [Math.round(sum('chg') / n * 10) / 10, '平均修改次數']
+  ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('tResp').innerHTML = '<tr><th>填答者</th><th>場次</th><th>開始時間</th><th>作答時間</th><th>操作筆數</th><th>看過頁面數</th><th>查看數據次數</th><th>修改次數</th><th>超標品群數</th><th>病因一致率</th><th>改善建議一一致率</th></tr>'
+    + respStats.map(r => `<tr><td><b>${esc(r.rid)}</b></td><td>${esc(r.sid)}</td><td>${esc(r.start)}</td><td class="n">${fmtSec(r.dur)}</td><td class="n">${r.ops}</td><td class="n">${r.pages}</td><td class="n">${r.views}</td><td class="n">${r.chg}</td><td class="n">${r.groups}</td><td class="n">${tagP(pct(r.cOk, r.groups))}</td><td class="n">${tagP(pct(r.aOk, r.aN))}</td></tr>`).join('');
+  // 各品群
+  const types = ['最終病因判定', '最終改善建議一', '最終改善建議二'];
+  groupStats = [];
+  types.forEach(t => {
+    const m = {};
+    ss.forEach(s => s.rows.filter(r => r['類型'] === t).forEach(r => { const g = m[r['對象']] || (m[r['對象']] = { type: t, name: r['對象'], sys: r['系統建議'], cnt: {}, n: 0, ok: 0, info: r['修改前／原值'] }); const v = r['選擇／數值'] || '（無）'; g.cnt[v] = (g.cnt[v] || 0) + 1; g.n++; if (r['與系統一致'] === '1') g.ok++; }));
+    Object.values(m).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant')).forEach(g => groupStats.push(g));
+  });
+  $('tabs').innerHTML = types.map(t => `<button class="${t === gTab ? 'act' : ''}" onclick="gTab='${t}';render()">${t.replace('最終', '')}</button>`).join('');
+  const gs = groupStats.filter(g => g.type === gTab);
+  $('tGroup').innerHTML = '<tr><th>品群</th><th>超標情形</th><th>系統建議</th><th>填答數</th><th>一致率</th><th>選擇分布</th></tr>'
+    + (gs.length ? gs.map(g => { const mx = Math.max(...Object.values(g.cnt)); return `<tr><td><b>${esc(g.name)}</b></td><td>${esc(g.info)}</td><td>${esc(g.sys || '（無）')}</td><td class="n">${g.n}</td><td class="n">${tagP(pct(g.ok, g.n))}</td><td style="min-width:260px">${Object.entries(g.cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="bar"><span style="min-width:72px">${esc(k)}</span><i class="${k === (g.sys || '（無）') ? 'sys' : ''}" style="width:${Math.round(v / mx * 160)}px"></i><span>${v} 人（${pct(v, g.n)}%）</span></div>`).join('')}</td></tr>`; }).join('') : '<tr><td colspan="6" class="muted">尚無資料</td></tr>');
+  // 頁面
+  const pg = {};
+  ss.forEach(s => {
+    const ev = s.rows.filter(r => isFinite(r.sec) && !/^最終/.test(r['類型'])).sort((a, b) => a.sec - b.sec);
+    let cur = null, since = 0; const seen = new Set();
+    const close = (t) => { if (cur) { const p = pg[cur]; p.sec += Math.min(1800, Math.max(0, t - since)); } };
+    ev.forEach(r => {
+      if (r['類型'] === '瀏覽頁面') { close(r.sec); cur = r['對象'] || '（未命名）'; since = r.sec; const p = pg[cur] || (pg[cur] = { n: 0, people: new Set(), sec: 0 }); p.n++; p.people.add(s.rid + '|' + s.sid); }
+      else if (r['類型'] === '離開畫面') { close(r.sec); since = r.sec; cur = cur && null; }
+      else if (r['類型'] === '回到畫面' && !cur) { const last = [...ev].reverse().find(x => x['類型'] === '瀏覽頁面' && x.sec <= r.sec); if (last) { cur = last['對象']; since = r.sec; } }
+    });
+    const end = Math.max(0, ...ev.map(r => r.sec)); close(end);
+  });
+  $('tPage').innerHTML = '<tr><th>頁面</th><th>瀏覽人數</th><th>瀏覽次數</th><th>平均停留（每人）</th></tr>'
+    + Object.entries(pg).sort((a, b) => b[1].people.size - a[1].people.size || b[1].n - a[1].n).map(([k, p]) => `<tr><td>${esc(k)}</td><td class="n">${p.people.size} / ${n}</td><td class="n">${p.n}</td><td class="n">${fmtSec(p.sec / Math.max(1, p.people.size))}</td></tr>`).join('');
+  // 數據
+  const dv = {};
+  ss.forEach(s => s.rows.filter(r => r['類型'] === '查看數據').forEach(r => { const k = r['對象'] + '｜' + r['修改前／原值']; const d = dv[k] || (dv[k] = { chart: r['對象'], label: r['修改前／原值'], n: 0, people: new Set(), val: r['選擇／數值'] }); d.n++; d.people.add(s.rid + '|' + s.sid); }));
+  const top = Object.values(dv).sort((a, b) => b.people.size - a.people.size || b.n - a.n).slice(0, 30);
+  $('tData').innerHTML = '<tr><th>圖表</th><th>日期／項目</th><th>當時數值</th><th>查看人數</th><th>查看次數</th></tr>'
+    + (top.length ? top.map(d => `<tr><td>${esc(d.chart)}</td><td>${esc(d.label)}</td><td style="font-size:14px;color:#475569">${esc(d.val)}</td><td class="n">${d.people.size}</td><td class="n">${d.n}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">沒有查看數據的紀錄（滑鼠停在圖表點上 0.6 秒以上才會記錄）</td></tr>');
+  // 修改明細
+  const ch = []; ss.forEach(s => s.rows.filter(r => /^修改|外部干擾標註|填寫補充說明/.test(r['類型'])).forEach(r => ch.push({ ...r, rid: s.rid })));
+  $('tChg').innerHTML = '<tr><th>填答者</th><th>時間</th><th>類型</th><th>品群</th><th>修改前</th><th>修改後</th><th>系統建議</th></tr>'
+    + (ch.length ? ch.map(r => `<tr><td>${esc(r.rid)}</td><td>${esc(r['時間'])}</td><td>${esc(r['類型'])}</td><td>${esc(r['對象'])}</td><td>${esc(r['修改前／原值'])}</td><td><b>${esc(r['選擇／數值'])}</b></td><td>${esc(r['系統建議'])}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">沒有修改紀錄</td></tr>');
+}
+function dlSummary() {
+  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const L = [];
+  L.push(['【各填答者】']); L.push(['填答者', '場次', '開始時間', '作答秒數', '操作筆數', '看過頁面數', '查看數據次數', '修改次數', '超標品群數', '病因一致率%', '改善建議一一致率%']);
+  respStats.forEach(r => L.push([r.rid, r.sid, r.start, Math.round(r.dur), r.ops, r.pages, r.views, r.chg, r.groups, pct(r.cOk, r.groups) ?? '', pct(r.aOk, r.aN) ?? '']));
+  L.push([]); L.push(['【各品群判定】']); L.push(['項目', '品群', '超標情形', '系統建議', '填答數', '一致率%', '選擇分布']);
+  groupStats.forEach(g => L.push([g.type.replace('最終', ''), g.name, g.info, g.sys, g.n, pct(g.ok, g.n) ?? '', Object.entries(g.cnt).map(([k, v]) => `${k}:${v}`).join('；')]));
+  const csv = '﻿' + L.map(r => r.map(q).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = '問卷結果統計.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+$('fi').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
+const dz = $('drop');
+['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove('on'); }));
+dz.addEventListener('drop', (e) => addFiles([...e.dataTransfer.files].filter(f => /\.csv$/i.test(f.name))));
+</script>
+</body>
+</html>

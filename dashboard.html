@@ -14,6 +14,9 @@
     body:not(.dev-on) .dev-lock :is(input,select,textarea,button):not(.lock-exempt){pointer-events:none!important;opacity:.55}
     .dev-lock-banner{display:none}
     body:not(.dev-on) .dev-lock-banner{display:flex}
+    body:not(.dev-on) [onclick^="openImportPage"]{display:none!important}
+    .qa-sel{width:100%;max-width:640px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font-size:.92rem;background:#fff;color:#1e293b}
+    .qa-sel.qa-chg{border-color:#f59e0b;background:#fffbeb}
     *,*::before,*::after{box-sizing:border-box}
     body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;background:#f8fafc;color:#1e293b}
     button,input,textarea{font-family:inherit}button{cursor:pointer;background:transparent;border:none}table{border-collapse:collapse}
@@ -389,6 +392,11 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         <div class="dev-hide-on px-1 space-y-1">
           <p class="text-[11px] font-bold text-slate-500">🔧 開發者模式 <span class="font-normal text-slate-400">（目前為問卷模式）</span></p>
           <div class="flex gap-1"><input type="password" id="devPwInput" placeholder="輸入密碼" autocomplete="off" class="flex-1 min-w-0 border border-slate-200 rounded px-2 py-1 text-xs" onkeydown="if(event.key==='Enter')devUnlock()"><button onclick="devUnlock()" class="shrink-0 text-xs font-semibold bg-slate-800 text-white rounded px-2.5 py-1">進入</button></div>
+        </div>
+        <div class="px-1 flex gap-1">
+          <button onclick="$('qPackInput').click()" class="flex-1 text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 rounded px-2 py-1">📦 載入問卷資料包</button>
+          <button onclick="qPackExport()" class="dev-only flex-1 text-xs font-semibold border border-indigo-200 bg-white text-indigo-700 rounded px-2 py-1">📦 匯出問卷資料包</button>
+          <input type="file" id="qPackInput" accept=".json,application/json" class="hidden" onchange="qPackImport(this.files[0]); this.value=''">
         </div>
         <div class="dev-only px-1 space-y-1">
           <p class="text-[11px] font-bold text-emerald-700">🔧 開發者模式中（可調整各項指標）</p>
@@ -773,6 +781,15 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           </div>
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm print:hidden"><div class="flex items-start gap-3"><span class="text-lg">🏷️</span><div><h4 class="text-xs font-bold text-slate-800">友善食光（到期前 7 小時 7 折）參數</h4><p class="text-[11px] text-slate-500">依 Buisman et al. (2020)：7 折會提高即期品拿取比例 a。請填入門市實際數據（留空＝不做 7 折判斷），系統用來區分「全時段滯銷」與「7 折時段轉化失效」，並偵測過度依賴折扣的「偽健康」。</p></div></div><div class="flex flex-wrap items-center gap-4 mt-3 text-xs font-semibold text-slate-700"><label>去化率 a（7 折時段售出 ÷ 進入 7 折時段庫存）<input id="dx-disc-conv" type="number" min="0" max="100" placeholder="未填" onchange="onDiscChange()" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:70px;margin:0 4px 0 6px">%</label><label>7 折銷售占鮮食總銷量<input id="dx-disc-share" type="number" min="0" max="100" placeholder="未填" onchange="onDiscChange()" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:70px;margin:0 4px 0 6px">%</label></div><p id="dx-disc-note" class="text-xs mt-2 text-slate-500">尚未填寫，不做 7 折判斷。</p></div>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"><div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50"><div><h4 class="text-xs font-bold text-slate-700">📋 超標品群深入診斷清單</h4><span class="text-xs text-slate-400" id="diagnosis-item-status-text">尚無診斷項目</span></div><div class="no-print" style="display:inline-flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden"><button id="dx-view-detail" onclick="setDxView('detail')" style="padding:6px 12px;font-size:.86rem;font-weight:700;background:#1e293b;color:#fff">完整明細</button><button id="dx-view-summary" onclick="setDxView('summary')" style="padding:6px 12px;font-size:.86rem;font-weight:700;background:#fff;color:#334155;border-left:1px solid #cbd5e1">重點摘要</button></div></div><div class="divide-y divide-slate-100" id="diagnosis-item-list"></div></div>
+        <div class="bg-white rounded-xl border-2 border-indigo-200 shadow-sm p-5 space-y-3 print:hidden" id="q-panel">
+          <div class="flex flex-wrap items-start justify-between gap-2"><div><h4 class="text-base font-bold text-slate-800">📝 問卷作答與操作紀錄</h4><p class="text-xs text-slate-500 mt-0.5">上方各品群的「病因判定」「改善建議」可用下拉選單修改，選擇會自動儲存在本機。系統也會記錄看過哪些頁面、圖表數據與每次修改，可匯出 CSV 交回統計。</p></div><span class="text-xs font-semibold text-slate-500" id="q-stat"></span></div>
+          <div class="flex flex-wrap items-end gap-3">
+            <label class="text-sm text-slate-700 font-semibold">填答者代號<input id="q-rid" class="block mt-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" style="width:200px" placeholder="例：A01（勿填真實姓名）" onchange="qSetRid(this.value)"></label>
+            <button onclick="qExportCsv()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">⬇ 匯出作答與操作紀錄 CSV</button>
+            <button onclick="qNewSession()" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">🔄 開始新填答（清除作答與紀錄）</button>
+          </div>
+          <p class="text-xs text-slate-400">匯出的 CSV 可在網站入口的「📊 問卷結果統計」頁一次上傳多份做統計（檔案只在你的瀏覽器處理，不會上傳到網路）。</p>
+        </div>
         <details class="bg-white rounded-xl border border-slate-200 shadow-sm print:hidden"><summary class="p-4 text-xs font-bold text-slate-700" style="cursor:pointer">📚 標準病因與行動方案對照表（整合版，與訪談 Excel 同步）</summary><div class="px-4 pb-4" id="dx-catalog"></div></details>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden dx-hide-sum"><div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50"><div><h4 class="text-xs font-bold text-slate-700">🧪 建議行動驗證與回饋紀錄</h4><p class="text-[11px] text-slate-400">按處方的「📝 記錄此處方」加入，再填寫實際改善結果與專家／擔當評分（1～5）。紀錄只存在本次開啟的頁面，請先匯出保存。</p></div><div class="flex flex-wrap items-center gap-2"><span id="dx-log-avg" class="text-[11px] font-mono text-slate-600">平均評分：--</span><button onclick="exportDx('csv')" class="text-xs font-semibold border border-slate-200 rounded px-2.5 py-1 text-slate-700">匯出 CSV</button><button onclick="exportDx('json')" class="text-xs font-semibold border border-slate-200 rounded px-2.5 py-1 text-slate-700">匯出 JSON</button><button onclick="clearDx()" class="text-xs font-semibold border border-rose-200 rounded px-2.5 py-1 text-rose-600">清空紀錄</button></div></div><div class="overflow-x-auto"><table class="w-full text-left text-xs text-slate-600"><thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-100"><tr><th class="py-2 px-3">#</th><th class="py-2 px-3">時間</th><th class="py-2 px-3">品群</th><th class="py-2 px-3">情境</th><th class="py-2 px-3">建議行動</th><th class="py-2 px-3">實際改善結果</th><th class="py-2 px-3">評分</th><th class="py-2 px-3">備註</th></tr></thead><tbody id="dx-log-body" class="divide-y divide-slate-100"><tr><td colspan="8" class="py-8 px-6 text-center text-slate-400">尚無紀錄：在上方處方按「📝 記錄此處方」加入。</td></tr></tbody></table></div></div>
         </main>
@@ -2582,6 +2599,113 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     ['input', 'change'].forEach(t => document.addEventListener(t, (e) => { if (!devOn() && e.target.closest && e.target.closest('.dev-lock')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true));
     try { if (sessionStorage.getItem(DEV_SES_KEY) === '1') document.body.classList.add('dev-on'); } catch {}
 
+    // ==================== 問卷作答（病因／改善建議下拉）與操作紀錄 ====================
+    const QA_KEY = 'q-answers-v1', QL_KEY = 'q-log-v1', QM_KEY = 'q-meta-v1', Q_MAX = 6000;
+    const QA_SHORT = { 'EQP-01': '設備故障／效能不佳', 'OPS-01': '尖峰結帳／加熱／取餐動線塞車', 'ORD-01': '前波砍單或訂貨保守，造成尖峰缺貨', 'ORD-02': '訂量或排面與實際銷量不符，造成高廢棄', 'MIX-01': '品群結構失衡或主力排面不足', 'EXT-01': '施工／改道／周邊人流改變', 'EXT-02': '天候劇烈變化', 'LOG-01': '配送到貨時間或商品狀態異常', 'OTH-99': '資料不足／待確認' };
+    const QA_ACTS = (() => { const m = {}; Object.entries(DX_CAT).forEach(([c, v]) => (v.acts || []).forEach(a => { m[a[0]] = { text: a[1], note: a[2] || '', cause: c }; })); return m; })();
+    const qLoad = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch { return d; } };
+    const qNewSid = () => 'S' + new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-T:]/g, '') + Math.random().toString(36).slice(2, 6).toUpperCase();
+    let qAns = qLoad(QA_KEY, {}), qLog = qLoad(QL_KEY, []), qMeta = qLoad(QM_KEY, null), qSaveT = null;
+    if (!qMeta || !qMeta.sid) { qMeta = { rid: '', sid: qNewSid(), start: new Date().toISOString() }; try { localStorage.setItem(QM_KEY, JSON.stringify(qMeta)); } catch {} }
+    const qSave = () => { clearTimeout(qSaveT); qSaveT = setTimeout(() => { try { localStorage.setItem(QL_KEY, JSON.stringify(qLog)); localStorage.setItem(QA_KEY, JSON.stringify(qAns)); localStorage.setItem(QM_KEY, JSON.stringify(qMeta)); } catch {} qStat(); }, 300); };
+    let qCurPage = '';
+    function qNavText(el) { return (el.innerText || '').split(/\s+/).filter(w => w && !/^[\d,.]+(組|天|筆|份|表|項)?$/.test(w) && !/^(AI|門檻)$/.test(w) && /[\w\u4e00-\u9fff]/.test(w)).join(' ').replace(/^[^\w\u4e00-\u9fff]+/, '').trim(); }
+    function qlog(type, target, before, after, sys) {
+      qLog.push({ t: new Date().toISOString(), type, page: qCurPage, target: target == null ? '' : String(target), before: before == null ? '' : String(before), after: after == null ? '' : String(after), sys: sys == null ? '' : String(sys), mode: (typeof devOn === 'function' && devOn()) ? '開發者' : '問卷' });
+      if (qLog.length > Q_MAX) qLog.splice(0, qLog.length - Q_MAX);
+      qSave();
+    }
+    function qStat() { const n = Object.values(qAns).filter(a => a && a.changed).length; setTxt('q-stat', `已記錄 ${qLog.length} 筆操作｜已修改 ${n} 個品群的判定`); const r = $('q-rid'); if (r && document.activeElement !== r) r.value = qMeta.rid || ''; }
+    function qaSys(i) { return { cause: i.dx.code, act1: i.dx.std[0]?.code || '', act2: i.dx.std[1]?.code || '' }; }
+    function qaGet(i) { const sys = qaSys(i), a = qAns[i.name] || {}; return { cause: a.cause || sys.cause, act1: a.act1 ?? sys.act1, act2: a.act2 ?? sys.act2, note: a.note || '', sys }; }
+    function qaSet(k, field, v) {
+      const r = dxOver()[k]; if (!r) return; const cur = qaGet(r), a = qAns[r.name] = { ...(qAns[r.name] || {}) };
+      const old = cur[field]; if (old === v) return;
+      a[field] = v; a.t = new Date().toISOString();
+      if (field === 'cause' && !a.actTouched) { const acts = (DX_CAT[v]?.acts || []).map(x => x[0]); a.act1 = acts[0] || ''; a.act2 = acts[1] || ''; }
+      if (field === 'act1' || field === 'act2') a.actTouched = true;
+      const f = qaGet(r); a.changed = f.cause !== f.sys.cause || f.act1 !== f.sys.act1 || f.act2 !== f.sys.act2;
+      qlog({ cause: '修改病因判定', act1: '修改改善建議一', act2: '修改改善建議二', note: '填寫補充說明' }[field], r.name, old, v, field === 'note' ? '' : cur.sys[field]);
+      renderSmartDiagnosisCards();
+    }
+    function qaCauseHtml(i, k, ln, sub) {
+      const qa = qaGet(i), chg = qa.cause !== qa.sys.cause, cat = DX_CAT[qa.cause] || {};
+      const opts = Object.keys(DX_CAT).map(c => `<option value="${c}"${c === qa.cause ? ' selected' : ''}>${c} ${escapeHtml(QA_SHORT[c] || DX_CAT[c].name)}${c === qa.sys.cause ? '（系統建議）' : ''}</option>`).join('');
+      return `<select class="qa-sel${chg ? ' qa-chg' : ''}" onchange="qaSet(${k},'cause',this.value)">${opts}</select>`
+        + `<p style="${sub};margin-top:4px">${escapeHtml(cat.name || '')}${cat.ev ? `｜典型線索：${escapeHtml(cat.ev)}` : ''}</p>`
+        + `<p style="${sub}">系統建議：<b>${qa.sys.cause}</b> ${escapeHtml(i.dx.catName)}${i.dx.altText ? `｜次要可能：${escapeHtml(i.dx.altText)}` : ''}${chg ? ' <span style="color:#b45309;font-weight:700">｜已修改</span>' : ''}</p>`;
+    }
+    function qaActHtml(i, k, ln, sub) {
+      const qa = qaGet(i), own = (DX_CAT[qa.cause]?.acts || []).map(a => a[0]), others = Object.keys(QA_ACTS).filter(c => !own.includes(c));
+      const opt = (c, sel, sysC) => `<option value="${c}"${c === sel ? ' selected' : ''}>${c} ${escapeHtml(QA_ACTS[c].text)}${c === sysC ? '（系統建議）' : ''}</option>`;
+      const sel = (field, none) => { const v = qa[field], chg = v !== qa.sys[field]; return `<select class="qa-sel${chg ? ' qa-chg' : ''}" onchange="qaSet(${k},'${field}',this.value)">${none ? `<option value=""${!v ? ' selected' : ''}>— 不需要第二項 —</option>` : ''}<optgroup label="對應病因 ${qa.cause}">${own.map(c => opt(c, v, qa.sys[field])).join('')}</optgroup><optgroup label="其他行動方案">${others.map(c => opt(c, v, qa.sys[field])).join('')}</optgroup></select>${QA_ACTS[v]?.note ? `<p style="${sub};margin:2px 0 6px">執行原則：${escapeHtml(QA_ACTS[v].note)}</p>` : '<div style="height:6px"></div>'}`; };
+      const sysTxt = [qa.sys.act1, qa.sys.act2].filter(Boolean).join('、');
+      return `<p style="font-size:.8rem;font-weight:700;color:#64748b">行動一</p>${sel('act1', false)}<p style="font-size:.8rem;font-weight:700;color:#64748b">行動二</p>${sel('act2', true)}`
+        + `<input class="qa-sel" style="margin-top:2px" value="${escapeHtml(qa.note)}" placeholder="補充說明（可不填）" onchange="qaSet(${k},'note',this.value)">`
+        + `<p style="${sub};margin-top:4px">系統建議：${sysTxt || '—'}</p>`;
+    }
+    function qSetRid(v) { const o = qMeta.rid; qMeta.rid = String(v || '').trim().slice(0, 30); qlog('填寫填答者代號', '', o, qMeta.rid); }
+    function qNewSession() {
+      if ((qLog.length || Object.keys(qAns).length) && !confirm('確定開始新填答？目前的作答與操作紀錄會清除（請先匯出 CSV）。')) return;
+      qAns = {}; qLog = []; qMeta = { rid: '', sid: qNewSid(), start: new Date().toISOString() }; qlog('開始填答', '', '', qMeta.sid); renderSmartDiagnosisCards(); qStat(); showToast('已開始新填答', '作答與紀錄已清空，請填寫填答者代號');
+    }
+    const qCsvCell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    function qExportCsv() {
+      const over = dxOver(), t0 = new Date(qMeta.start).getTime(), rid = maskText(qMeta.rid || '未填代號');
+      qlog('匯出作答紀錄', '', '', `${over.length} 個超標品群`);
+      const cols = ['填答者', '場次', '序號', '時間', '經過秒數', '模式', '類型', '頁面', '對象', '修改前／原值', '選擇／數值', '系統建議', '與系統一致'];
+      const rows = qLog.map((e, n) => [rid, qMeta.sid, n + 1, new Date(e.t).toLocaleString('zh-TW', { hour12: false }), Math.round((new Date(e.t).getTime() - t0) / 1000), e.mode, e.type, e.page, maskText(e.target), maskText(e.before), maskText(e.after), e.sys, e.sys ? (e.after === e.sys ? 1 : 0) : '']);
+      const now = new Date(), base = rows.length;
+      over.forEach((i, n) => { const qa = qaGet(i); [['最終病因判定', qa.cause, qa.sys.cause], ['最終改善建議一', qa.act1, qa.sys.act1], ['最終改善建議二', qa.act2, qa.sys.act2]].forEach(([ty, v, sv], m) => rows.push([rid, qMeta.sid, base + n * 3 + m + 1, now.toLocaleString('zh-TW', { hour12: false }), Math.round((now - t0) / 1000), '', ty, '智能診斷卡', maskText(i.name), `報廢率 ${i.rate.toFixed(1)}%／警戒 ${i.th.toFixed(1)}%`, v, sv, v === sv ? 1 : 0])); if (qa.note) rows.push([rid, qMeta.sid, '', now.toLocaleString('zh-TW', { hour12: false }), '', '', '最終補充說明', '智能診斷卡', maskText(i.name), '', maskText(qa.note), '', '']); });
+      const csv = '﻿' + cols.join(',') + '\n' + rows.map(r => r.map(qCsvCell).join(',')).join('\n');
+      const stamp = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `問卷紀錄_${String(rid).replace(/[^\w一-鿿-]/g, '')}_${stamp}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('已匯出作答紀錄', `${rows.length} 列（操作 ${base} 筆＋最終判定 ${rows.length - base} 筆）`, false, 6000);
+    }
+    // ---- 問卷資料包：開發者把資料與條件打包，受訪者在自己的裝置載入 ----
+    async function qPackExport() {
+      if (!devOn()) { devNeed(); return; }
+      if (!dbState.allRecords.length) { showToast('目前沒有資料', '請先匯入報表再匯出問卷資料包', true); return; }
+      const recs = dbState.allRecords.map(r => { const { id, ...rest } = r; return { ...rest, __active: dbState.activeIds[r.category] === r.id }; });
+      const pack = { kind: 'store-dashboard-survey-pack', v: 1, created: new Date().toISOString(), records: recs, alert: { pct: alertThresholdPct, ov: alertOverrides }, storeCond, dxTags, dxDisc };
+      const stamp = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' })); a.download = `問卷資料包_${stamp}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('已匯出問卷資料包', `${recs.length} 份報表與目前的門檻、店鋪條件；傳給受訪者，在看板左下角「載入問卷資料包」即可`, false, 7000);
+    }
+    async function qPackImport(file) {
+      if (!file) return;
+      let pack; try { pack = JSON.parse(await file.text()); } catch { showToast('無法讀取', '這不是問卷資料包檔案', true); return; }
+      if (!pack || pack.kind !== 'store-dashboard-survey-pack' || !Array.isArray(pack.records)) { showToast('無法讀取', '這不是問卷資料包檔案', true); return; }
+      if (dbState.allRecords.length && !confirm('載入問卷資料包會取代目前看板上的資料，確定嗎？')) return;
+      try {
+        await dbClearAllReports(); dbState.activeIds = {};
+        for (const r of pack.records) { const { __active, id, ...rec } = r; const saved = await dbInsertReport(rec); if (saved && (__active || !dbState.activeIds[saved.category])) dbState.activeIds[saved.category] = saved.id; }
+        saveActiveIdsToStorage();
+        if (pack.alert) { alertThresholdPct = +pack.alert.pct || alertThresholdPct; alertOverrides = pack.alert.ov || {}; alSave(); }
+        if (pack.storeCond && pack.storeCond.basic) { storeCond = pack.storeCond; if (!storeCond.loc) storeCond.loc = { city: '', dist: '', lat: '', lon: '' }; scSave(); try { renderStoreCond(); } catch {} }
+        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc;
+        try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true;
+        await refreshStateFromDB();
+        try { const t = alertThresholdPct; if ($('thresholdRange')) $('thresholdRange').value = t; if ($('thresholdInput')) $('thresholdInput').value = t.toFixed(1); setTxt('thresholdDisplay', t.toFixed(1) + '%'); } catch {}
+        qlog('載入問卷資料包', file.name, '', `${pack.records.length} 份報表`);
+        switchPage('overview'); showToast('問卷資料包已載入', `共 ${pack.records.length} 份報表，條件已固定；請到「智能診斷卡」填寫`, false, 7000);
+      } catch (e) { showToast('載入失敗', String(e?.message || e), true); }
+    }
+    // ---- 操作紀錄掛勾：頁面、左側選單、圖表數據（滑鼠停在點上 0.6 秒以上才記）----
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('aside nav button'); if (b) { qlog('點選選單', qNavText(b)); return; }
+      const t = e.target.closest && e.target.closest('button'); if (t && t.closest('main') && !t.closest('.dev-lock')) { const tx = (t.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (tx) qlog('按鈕', tx); }
+    }, true);
+    document.addEventListener('visibilitychange', () => qlog(document.visibilityState === 'hidden' ? '離開畫面' : '回到畫面', ''));
+    let qTipKey = '', qTipT = null;
+    function qChartTitle(cv) { const card = cv && cv.closest('.bg-white'); const h = card && card.querySelector('h3,h4'); return ((h && h.innerText) || (cv && cv.id) || '').replace(/\s+/g, ' ').trim().slice(0, 60); }
+    if (typeof Chart !== 'undefined') { try { Chart.register({ id: 'qaTipLog', afterEvent(chart) {
+      const tt = chart.tooltip, act = tt && tt.getActiveElements ? tt.getActiveElements() : []; if (!act.length) { qTipKey = ''; return; }
+      const idx = act[0].index, key = chart.canvas.id + '|' + idx; if (key === qTipKey) return; qTipKey = key; clearTimeout(qTipT);
+      qTipT = setTimeout(() => { if (qTipKey !== key) return; const lbl = (chart.data.labels || [])[idx]; const vals = act.map(e => { const d = chart.data.datasets[e.datasetIndex]; const v = d && d.data[e.index]; return `${d ? d.label : ''}=${typeof v === 'object' && v ? JSON.stringify(v) : v}`; }).join('；'); qlog('查看數據', qChartTitle(chart.canvas), Array.isArray(lbl) ? lbl.join(' ') : lbl, vals); }, 600);
+    } }); } catch {} }
+    window.addEventListener('DOMContentLoaded', () => { if (!qLog.length) qlog('開始填答', '', '', qMeta.sid); setTimeout(qStat, 500); });
+
     // ==================== 店鋪條件設定（店鋪驗證條件）====================
     const SC_KEY = 'store-cond-v1';
     const SC_GROUPS = [['06', '飯糰'], ['07', '壽司手卷'], ['08', '便當'], ['09', '中西式主食'], ['10', '三明治'], ['11', '季節調理麵'], ['12', '熱食義麵'], ['13', '水果'], ['14', '沙拉'], ['15', '小菜'], ['17', '鮮食甜點'], ['18', '麵包'], ['19', '吐司蛋糕'], ['21', '日式粥品主食']];
@@ -2665,6 +2789,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     const dxChip = (txt, st) => `<span style="display:inline-block;font-size:.8rem;font-weight:800;padding:2px 9px;border-radius:999px;border:1px solid;${st}">${escapeHtml(txt)}</span>`;
     const dxSave = (i) => (i.dx.type === 'structural' || i.dx.type === 'spike') ? Math.max(0, i.waste - i.cap) : null;
     function setDxView(v) {
+      if (dxView !== v) qlog('切換檢視', '超標品群深入診斷清單', '', v === 'summary' ? '重點摘要' : '完整明細');
       dxView = v; const p = $('page-smart-diagnosis'); if (p) p.classList.toggle('dx-sum', v === 'summary');
       ['detail', 'summary'].forEach(x => { const b = $('dx-view-' + x); if (b) { b.style.background = x === v ? '#1e293b' : '#fff'; b.style.color = x === v ? '#fff' : '#334155'; } });
       renderSmartDiagnosisCards();
@@ -2678,8 +2803,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const side = dxSide(i), tag = dxTags[i.name] || '正常營運', cat = DX_CAT[i.dx.code] || {}, sv = dxSave(i);
       const head = `<div class="flex items-start justify-between flex-wrap gap-2"><div><p class="text-sm font-bold text-slate-800">🚨 ${escapeHtml(i.name)}</p><p class="text-xs text-slate-500">廢棄 $${i.waste.toLocaleString()} ｜ ${i.basis === 'rate' ? '報廢率' : '佔比'} <span class="font-bold text-rose-600">${i.rate.toFixed(1)}%</span>（警戒 ${i.th.toFixed(1)}%，超標 +${i.overPct.toFixed(1)}%）</p></div><div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end">${dxChip(side.t, side.c)}${dxChip(i.dx.term, dxTermC(i.dx.term))}${dxChip(i.dx.code, 'background:#fff;color:#1e293b;border-color:#cbd5e1')}</div></div>`;
       if (dxView === 'summary') {
-        const a = i.dx.std[0];
-        return `<div class="p-4 dx-card-sum">${head}<p style="font-size:.92rem;color:#334155;margin-top:6px;line-height:1.55"><b>病因：</b>${i.dx.code} ${escapeHtml(i.dx.catName)}</p><p style="font-size:.92rem;color:#334155;line-height:1.55"><b>首要行動：</b>${a ? `${a.code} ${escapeHtml(a.text)}` : '—'}</p><p style="font-size:.86rem;color:#64748b;line-height:1.5"><b>關鍵證據：</b>${escapeHtml(i.dx.cause)}</p><p style="font-size:.86rem;color:#64748b;line-height:1.5"><b>預估挽回：</b>${sv == null ? '不列入試算（需先排除缺貨／干擾或去化問題）' : '$' + Math.round(sv).toLocaleString() + ' 元'}</p></div>`;
+        const qa = qaGet(i), a = QA_ACTS[qa.act1];
+        return `<div class="p-4 dx-card-sum">${head}<p style="font-size:.92rem;color:#334155;margin-top:6px;line-height:1.55"><b>病因：</b>${qa.cause} ${escapeHtml(QA_SHORT[qa.cause] || '')}${qa.cause !== i.dx.code ? ' <span style="color:#b45309">（已修改，系統：' + i.dx.code + '）</span>' : ''}</p><p style="font-size:.92rem;color:#334155;line-height:1.55"><b>首要行動：</b>${a ? `${qa.act1} ${escapeHtml(a.text)}` : '—'}</p><p style="font-size:.86rem;color:#64748b;line-height:1.5"><b>關鍵證據：</b>${escapeHtml(i.dx.cause)}</p><p style="font-size:.86rem;color:#64748b;line-height:1.5"><b>預估挽回：</b>${sv == null ? '不列入試算（需先排除缺貨／干擾或去化問題）' : '$' + Math.round(sv).toLocaleString() + ' 元'}</p></div>`;
       }
       const ln = 'font-size:.92rem;color:#475569;line-height:1.6', sub = 'font-size:.86rem;color:#94a3b8;line-height:1.55';
       const step = (n, t, body, last) => `<div class="dx-step" style="display:grid;grid-template-columns:7.6em minmax(0,1fr);gap:8px;padding:6px 0;${n > 1 ? 'border-top:1px dashed #e2e8f0' : ''}"><p style="font-size:.84rem;font-weight:800;color:#1e293b;line-height:1.45;display:flex;gap:5px;align-items:flex-start"><span style="min-width:19px;height:19px;border-radius:999px;background:#1e293b;color:#fff;font-size:.72rem;display:inline-flex;align-items:center;justify-content:center;margin-top:1px">${n}</span><span>${t}</span></p><div style="min-width:0">${body}</div></div>`;
@@ -2688,13 +2813,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         ['暫時／持續', `<p style="${ln}">${escapeHtml(i.dx.term)}｜型態：${escapeHtml(i.dx.label)}</p>`],
         ['內部／外部', `<p style="${ln}">${side.t}${cat.dim ? `｜面向：${escapeHtml(cat.dim)}` : ''}${tag !== '正常營運' ? `｜已標註：${escapeHtml(tag)}` : ''}</p>`],
         ['證據查核', `<p style="${ln}">${escapeHtml(i.dx.cause)}</p><p style="${sub}">建議檢核證據：${escapeHtml(i.dx.ev)}</p>${storeCondFor(i.name) ? `<p style="font-size:.86rem;color:#0f766e;line-height:1.55">店鋪條件：${escapeHtml(storeCondFor(i.name))}</p>` : ''}<p style="font-size:.86rem;color:#b45309;line-height:1.55">待補資料：${escapeHtml(i.dx.missing.join('、'))}</p>`],
-        ['病因判定', `<p style="${ln}"><b>${i.dx.code}</b> ${escapeHtml(i.dx.catName)}${i.dx.altText ? `<br><span style="color:#94a3b8">次要可能：${escapeHtml(i.dx.altText)}</span>` : ''}</p>`],
-        ['改善建議', i.dx.std.map(a => `<p style="${ln}"><b>${a.code}：</b>${escapeHtml(a.text)}${a.note ? `<span style="color:#94a3b8">（${escapeHtml(a.note)}）</span>` : ''}</p>`).join('') + i.dx.actions.map(a => `<p style="${ln};color:#64748b">▫ 現場補充：${escapeHtml(a)}</p>`).join('') + `<p style="${sub}">預估挽回：${sv == null ? '不列入試算' : '$' + Math.round(sv).toLocaleString() + ' 元'}</p>`],
+        ['病因判定', qaCauseHtml(i, k, ln, sub)],
+        ['改善建議', qaActHtml(i, k, ln, sub) + i.dx.actions.map(a => `<p style="${ln};color:#64748b">▫ 系統現場補充：${escapeHtml(a)}</p>`).join('') + `<p style="${sub}">預估挽回：${sv == null ? '不列入試算' : '$' + Math.round(sv).toLocaleString() + ' 元'}</p>`],
         ['成效追蹤', `<p style="${sub}">需同步觀察：${escapeHtml(i.dx.risks)}</p>`]
       ];
       return `<div class="p-4 dx-card">${head}<div style="margin-top:8px">${steps.map((x, n) => step(n + 1, x[0], x[1], n === steps.length - 1)).join('')}</div><div class="flex flex-wrap items-center gap-2 mt-3 no-print"><span class="text-[11px] text-slate-500">外部干擾標註：</span><select onchange="setDxTag(${k},this.value)" class="text-xs border border-slate-200 rounded px-2 py-1">${DX_TAGS.map(t => `<option${t === tag ? ' selected' : ''}>${t}</option>`).join('')}</select><button onclick="logDx(${k})" class="text-xs font-semibold border border-slate-200 rounded px-2.5 py-1 text-slate-700">📝 記錄此處方</button></div></div>`;
     }
-    function setDxTag(k, v) { const r = dxOver()[k]; if (r) { dxTags[r.name] = v; renderSmartDiagnosisCards(); } }
+    function setDxTag(k, v) { const r = dxOver()[k]; if (r) { qlog('外部干擾標註', r.name, dxTags[r.name] || '正常營運', v); dxTags[r.name] = v; renderSmartDiagnosisCards(); } }
     function logDx(k) { const r = dxOver()[k]; if (!r) return; dxLog.push({ store: [storeBasicText(), storeCondFor(r.name)].filter(Boolean).join('｜'), id: dxLog.length + 1, time: new Date().toLocaleString('zh-TW', { hour12: false }), name: r.name, type: `${r.dx.code} ${r.dx.catName}（${r.dx.term}）`, rate: r.rate.toFixed(1) + '%', threshold: r.th.toFixed(1) + '%', tag: dxTags[r.name] || '正常營運', actions: r.dx.std.map(a => `${a.code} ${a.text}`).join('；') + '｜補充：' + r.dx.actions.join('；'), result: '', score: '', note: '', disc: (dxDisc.conv != null || dxDisc.share != null) ? `去化率${dxDisc.conv ?? '--'}%／7折占比${dxDisc.share ?? '--'}%` : '' }); renderDxLog(); showToast('已記錄處方', '請在頁面下方填寫實際改善結果與評分。'); }
     function updateDxLog(i, f, v) { if (dxLog[i]) dxLog[i][f] = v; dxAvg(); }
     function dxAvg() { const sc = dxLog.map(r => parseFloat(r.score)).filter(x => !isNaN(x)); setTxt('dx-log-avg', sc.length ? `平均評分：${(sc.reduce((a, b) => a + b, 0) / sc.length).toFixed(1)}（${sc.length} 筆）` : '平均評分：--'); }
@@ -2842,6 +2967,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       out.toBlob(b => { if (!b) { showToast('匯出失敗', '瀏覽器不支援。', true); return; } const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); showToast('圖片已產生', `${nm}（共 ${items.length} 張圖表）。若沒有自動下載，請長按圖片儲存。`); }, 'image/png');
     }
     function switchPage(target, explicitSubNavId) {
+      try { const nm = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[target]) || target, sub = explicitSubNavId && document.getElementById(explicitSubNavId) ? qNavText(document.getElementById(explicitSubNavId)) : ''; if (sub === nm) sub = ''; qCurPage = sub ? `${nm}／${sub}` : nm; if (typeof qlog === 'function') qlog('瀏覽頁面', qCurPage); } catch {}
       if ((target === 'db-center' || target === 'import') && !devOn()) { devNeed(); target = 'overview'; explicitSubNavId = undefined; }
       const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
       if (target !== 'system-settings') window.__lastPage = target === 'hourly-detail' ? 'hourly-overview' : target;
