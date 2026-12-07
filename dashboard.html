@@ -341,6 +341,14 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       <div class="gd-foot"><div class="gd-dots" id="gdDots"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="gd-btn gd-s" onclick="qGuideGo(-1)">← 上一步</button><button class="gd-btn gd-s" id="gdPlay" onclick="qGuidePlay()">⏸ 暫停</button><button class="gd-btn gd-p" id="gdNext" onclick="qGuideGo(1)">下一步 →</button></div></div>
     </div>
   </div>
+  <div id="qCodeModal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 no-print" style="z-index:70">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div><div style="font-size:36px">🔑</div><h3 class="text-lg font-bold text-slate-900 mt-1">請輸入問卷代碼</h3><p class="text-sm text-slate-500 mt-1">代碼在研究者傳給您的問卷連結或訊息裡（12 碼，例：ABCD-EFGH-JK23）。從問卷連結打開會自動帶入，不用輸入。</p></div>
+      <input id="qCodeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="XXXX-XXXX-XXXX" class="w-full border border-slate-300 rounded-lg px-4 py-3 text-lg tracking-widest font-mono" onkeydown="if(event.key==='Enter')qCodeSubmit()">
+      <p id="qCodeErr" class="text-sm text-rose-600 font-semibold hidden"></p>
+      <div class="flex flex-wrap justify-between gap-2"><button onclick="$('qCodeModal').classList.add('hidden'); $('qPackInput').click()" class="text-sm text-slate-500 underline px-1">改用檔案載入</button><div class="flex gap-2"><button onclick="$('qCodeModal').classList.add('hidden')" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">稍後</button><button id="qCodeBtn" onclick="qCodeSubmit()" class="bg-indigo-600 text-white text-sm font-semibold px-5 py-2 rounded-lg">確定</button></div></div>
+    </div>
+  </div>
   <div id="qIdModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
       <div><p class="text-xs font-bold text-indigo-600">匯出前（1／2）</p><h3 class="text-lg font-bold text-slate-900 mt-1">請選擇您的身分</h3><p class="text-sm text-slate-500 mt-1">僅用於問卷統計分類。</p></div>
@@ -514,8 +522,9 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         </div>
         <button onclick="qGuideOpen()" class="w-full text-sm font-bold bg-indigo-600 text-white rounded-lg px-3 py-2">🎬 問卷填寫說明（動畫）</button>
         <div class="px-1 flex gap-1">
-          <button onclick="$('qPackInput').click()" class="flex-1 text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 rounded px-2 py-1">📦 載入問卷資料包</button>
+          <button onclick="qPackLoadClick()" class="flex-1 text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 rounded px-2 py-1">📦 載入問卷資料包</button>
           <button onclick="qPackExport()" class="dev-only flex-1 text-xs font-semibold border border-indigo-200 bg-white text-indigo-700 rounded px-2 py-1">📦 匯出問卷資料包</button>
+          <button onclick="qCopyLink()" class="dev-only flex-1 text-xs font-semibold border border-indigo-200 bg-white text-indigo-700 rounded px-2 py-1">🔗 複製問卷連結</button>
           <input type="file" id="qPackInput" accept=".json,application/json" class="hidden" onchange="qPackImport(this.files[0]); this.value=''">
         </div>
         <div class="dev-only px-1 space-y-1">
@@ -2807,7 +2816,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     // ---- 問卷填寫說明動畫 ----
     const QG_TEXT = [
       ['歡迎參與問卷', '這份問卷想了解您怎麼判斷門市鮮食報廢的原因。接下來用 1 分鐘說明怎麼填。'],
-      ['第 1 步：載入問卷資料包', '按左下角「📦 載入問卷資料包」，選擇研究者傳給您的 .json 檔。畫面已經有資料的話，這步可以跳過。'],
+      ['第 1 步：確認資料已載入', '用研究者傳給您的問卷連結打開，資料會自動載入；若跳出「請輸入問卷代碼」，輸入訊息裡的 12 碼代碼即可。'],
       ['第 2 步：先看看數據', '從左側選單點各頁看圖表。電腦把滑鼠停在點上、手機用手指點一下，就會顯示當天的金額。'],
       ['第 3 步：到「智能診斷卡」', '點左側「💡 智能診斷卡」，往下找到「超標品群深入診斷清單」。每個超標的品群都請判斷一次。'],
       ['第 4 步：判斷病因', '在「❺ 病因判定」的下拉選單選您認為的原因。同意系統建議就不用改；改過的選單會變黃色。'],
@@ -2831,7 +2840,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function qGuideClose() { clearTimeout(qgT); $('qGuide').classList.remove('on'); }
     document.addEventListener('keydown', (e) => { if (!$('qGuide')?.classList.contains('on')) return; if (e.key === 'Escape') qGuideClose(); else if (e.key === 'ArrowRight') qGuideGo(1); else if (e.key === 'ArrowLeft') qGuideGo(-1); });
     // 問卷模式第一次開啟（或網址帶 #guide）自動播放一次
-    window.addEventListener('load', () => setTimeout(() => { let seen = false; try { seen = localStorage.getItem('q-guide-seen-v1') === '1'; } catch {} if (location.hash === '#guide' || (!seen && !devOn())) qGuideOpen(); }, 900));
+    window.addEventListener('load', () => setTimeout(() => { let seen = false; try { seen = localStorage.getItem('q-guide-seen-v1') === '1'; } catch {} if (/guide/.test(location.hash) || (!seen && !devOn())) qGuideOpen(); }, 900));
 
     // ---- 問卷資料包：開發者把資料與條件打包，受訪者在自己的裝置載入 ----
     async function qPackExport() {
@@ -2843,11 +2852,66 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' })); a.download = `問卷資料包_${stamp}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       showToast('已匯出問卷資料包', `${recs.length} 份報表與目前的門檻、店鋪條件；傳給受訪者，在看板左下角「載入問卷資料包」即可`, false, 7000);
     }
+    // ---- 網站問卷資料包：加密存放（data/q.enc），需「問卷代碼」才能解開；代碼只放在研究者發出的連結（#k=代碼）----
+    const Q_ENC = 'data/q.enc', Q_CODE_KEY = 'q-code-v1';
+    const qOnSite = () => /^https?:$/.test(location.protocol) && !!(window.crypto && crypto.subtle);
+    const qB64 = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+    const qNormCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})(.{4})$/, '$1-$2-$3');
+    function qCodeFromHash() {
+      const m = /(?:^#|[#&])k=([A-Za-z0-9-]+)/.exec(location.hash); if (!m) return '';
+      const rest = location.hash.replace(/(^#|&)k=[A-Za-z0-9-]+/, '$1').replace(/^#&/, '#').replace(/&$/, '');
+      try { history.replaceState(null, '', location.pathname + location.search + (rest === '#' ? '' : rest)); } catch {}
+      return qNormCode(m[1]);
+    }
+    let qHashCode = ''; try { qHashCode = qCodeFromHash(); } catch {}
+    async function qDecryptPack(code) {
+      const r = await fetch(Q_ENC, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); const e = await r.json();
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(qNormCode(code)), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: qB64(e.salt), iterations: e.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      let pt; try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: qB64(e.iv) }, key, qB64(e.data)); } catch { const err = new Error('代碼不正確'); err.badCode = true; throw err; }
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+    async function qLoadWithCode(code, quiet) {
+      const pack = await qDecryptPack(code);
+      try { localStorage.setItem(Q_CODE_KEY, qNormCode(code)); } catch {}
+      await qPackApply(pack, '網站問卷資料包' + (quiet ? '（自動）' : ''), true);
+    }
+    function qCodeAsk(msg) { $('qCodeErr').classList.toggle('hidden', !msg); if (msg) setTxt('qCodeErr', msg); $('qCodeInput').value = ''; $('qCodeModal').classList.remove('hidden'); setTimeout(() => $('qCodeInput').focus(), 60); }
+    async function qCodeSubmit() {
+      const c = qNormCode($('qCodeInput').value); if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) { qCodeAsk('請輸入 12 碼問卷代碼（例：ABCD-EFGH-JK23）'); return; }
+      setTxt('qCodeBtn', '載入中…');
+      try { await qLoadWithCode(c, false); $('qCodeModal').classList.add('hidden'); }
+      catch (e) { qCodeAsk(e.badCode ? '代碼不正確，請再確認一次' : '目前無法取得資料，請確認網路後再試'); }
+      finally { setTxt('qCodeBtn', '確定'); }
+    }
+    async function qPackLoadClick() {
+      if (!qOnSite()) { $('qPackInput').click(); return; }
+      let saved = ''; try { saved = localStorage.getItem(Q_CODE_KEY) || ''; } catch {}
+      if (saved) { try { if (!dbState.allRecords.length || confirm('重新載入問卷資料包？目前看板上的資料會被取代（作答紀錄會保留）。')) await qLoadWithCode(saved, false); return; } catch {} }
+      qCodeAsk('');
+    }
+    function qCopyLink() {
+      let c = ''; try { c = localStorage.getItem(Q_CODE_KEY) || ''; } catch {}
+      if (!c) { showToast('這台裝置還沒有問卷代碼', '請先用代碼載入一次網站資料包', true); return; }
+      const url = location.origin + location.pathname + '#k=' + c;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => showToast('已複製受訪者問卷連結', url, false, 8000)).catch(() => prompt('請複製這個問卷連結：', url));
+    }
+    // 在網站上開啟、看板沒有資料、又是問卷模式 → 自動用連結裡（或這台裝置記住）的代碼載入；都沒有就請受訪者輸入代碼
+    window.addEventListener('load', () => setTimeout(async () => {
+      if (!qOnSite() || devOn()) return;
+      let saved = ''; try { saved = localStorage.getItem(Q_CODE_KEY) || ''; } catch {}
+      const code = qHashCode || (dbState.allRecords.length ? '' : saved);
+      if (!code) { if (!dbState.allRecords.length) qCodeAsk(''); return; }
+      try { await qLoadWithCode(code, true); } catch (e) { if (!dbState.allRecords.length) qCodeAsk(e.badCode ? '連結裡的代碼不正確，請手動輸入' : ''); }
+    }, 1600));
     async function qPackImport(file) {
       if (!file) return;
       let pack; try { pack = JSON.parse(await file.text()); } catch { showToast('無法讀取', '這不是問卷資料包檔案', true); return; }
+      return qPackApply(pack, file.name, false);
+    }
+    async function qPackApply(pack, srcName, skipConfirm) {
       if (!pack || pack.kind !== 'store-dashboard-survey-pack' || !Array.isArray(pack.records)) { showToast('無法讀取', '這不是問卷資料包檔案', true); return; }
-      if (dbState.allRecords.length && !confirm('載入問卷資料包會取代目前看板上的資料，確定嗎？')) return;
+      if (dbState.allRecords.length && !skipConfirm && !confirm('載入問卷資料包會取代目前看板上的資料，確定嗎？')) return;
       try {
         await dbClearAllReports(); dbState.activeIds = {};
         for (const r of pack.records) { const { __active, id, ...rec } = r; const saved = await dbInsertReport(rec); if (saved && (__active || !dbState.activeIds[saved.category])) dbState.activeIds[saved.category] = saved.id; }
@@ -2858,7 +2922,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true;
         await refreshStateFromDB();
         try { const t = alertThresholdPct; if ($('thresholdRange')) $('thresholdRange').value = t; if ($('thresholdInput')) $('thresholdInput').value = t.toFixed(1); setTxt('thresholdDisplay', t.toFixed(1) + '%'); } catch {}
-        qlog('載入問卷資料包', file.name, '', `${pack.records.length} 份報表`);
+        qlog('載入問卷資料包', srcName, '', `${pack.records.length} 份報表`);
         switchPage('overview'); showToast('問卷資料包已載入', `共 ${pack.records.length} 份報表，條件已固定；請到「智能診斷卡」填寫`, false, 7000);
       } catch (e) { showToast('載入失敗', String(e?.message || e), true); }
     }
