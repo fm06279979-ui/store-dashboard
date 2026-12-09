@@ -2763,7 +2763,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     function qStat() { const n = Object.values(qAns).filter(a => a && a.changed).length; setTxt('q-stat', `已記錄 ${qLog.length} 筆操作｜已修改 ${n} 個品群的判定`); const r = $('q-rid'); if (r && document.activeElement !== r) r.value = qMeta.rid || ''; }
     function qaSys(i) { return { cause: i.dx.code, act1: i.dx.std[0]?.code || '', act2: i.dx.std[1]?.code || '' }; }
-    function qaGet(i) { const sys = qaSys(i), a = qAns[i.name] || {}; return { cause: a.cause || sys.cause, act1: a.act1 ?? sys.act1, act2: a.act2 ?? sys.act2, note: a.note || '', sys }; }
+    // 系統建議以「第一次看到這張卡時」的判斷為準（之後受訪者改外部干擾標註，系統會重算，但比對仍用原始建議）
+    function qaGet(i) { let a = qAns[i.name] || {}; if (!a.sys0) { a = qAns[i.name] = { ...a, sys0: qaSys(i) }; qSave(); } const sys = a.sys0; return { cause: a.cause || sys.cause, act1: a.act1 ?? sys.act1, act2: a.act2 ?? sys.act2, note: a.note || '', sys }; }
     function qaSet(k, field, v) {
       const r = dxOver()[k]; if (!r) return; const cur = qaGet(r), a = qAns[r.name] = { ...(qAns[r.name] || {}) };
       const old = cur[field]; if (old === v) return;
@@ -3192,7 +3193,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         switchPage('overview'); showToast('示範資料已載入', '以上皆為虛構數字（11 月 30 天、9 品群），可直接逐頁展示。');
       } catch (e) { showToast('載入失敗', String(e?.message || e), true); }
     }
-    const PAGE_NAMES = { 'overview': '總覽儀表板', 'db-center': '報表資料庫中心', 'import': '匯入頁', 'month-view': '廢棄總覽', 'daily-sales-view': '日商分析', 'customer-traffic': SECTION_NAME.traffic, 'sales-analysis': SECTION_NAME.sales, 'cross-analysis': '綜合跨表分析', 'alert-settings': '異常指標判斷設定', 'store-conditions': '店鋪條件設定', 'smart-diagnosis': '智能診斷卡', 'waste': '廢棄時序列', 'hourly-overview': SECTION_NAME.hourly };
+    const PAGE_NAMES = { 'overview': '總覽儀表板', 'db-center': '報表資料庫中心', 'import': '匯入頁', 'month-view': '廢棄總覽', 'daily-sales-view': '日商分析', 'customer-traffic': SECTION_NAME.traffic, 'sales-analysis': SECTION_NAME.sales, 'cross-analysis': '綜合跨表分析', 'alert-settings': '異常指標判斷設定', 'store-conditions': '店鋪條件設定', 'smart-diagnosis': '智能診斷卡', 'waste': '廢棄時序列', 'hourly-overview': SECTION_NAME.hourly, 'hourly-detail': SECTION_NAME.hourly };
     function exportFromSettings(kind) {
       const back = window.__lastPage || 'overview'; switchPage(back);
       setTimeout(() => { kind === 'png' ? exportPagePNG() : exportPagePDF(); }, 700);
@@ -3221,7 +3222,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       out.toBlob(b => { if (!b) { showToast('匯出失敗', '瀏覽器不支援。', true); return; } const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); showToast('圖片已產生', `${nm}（共 ${items.length} 張圖表）。若沒有自動下載，請長按圖片儲存。`); }, 'image/png');
     }
     function switchPage(target, explicitSubNavId) {
-      try { const nm = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[target]) || target, sub = explicitSubNavId && document.getElementById(explicitSubNavId) ? qNavText(document.getElementById(explicitSubNavId)) : ''; if (sub === nm) sub = ''; qCurPage = sub ? `${nm}／${sub}` : nm; if (typeof qlog === 'function') qlog('瀏覽頁面', qCurPage); } catch {}
+      try { const nm = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[target]) || target, sub = explicitSubNavId && document.getElementById(explicitSubNavId) ? qNavText(document.getElementById(explicitSubNavId)) : ''; if (sub === nm) sub = ''; qCurPage = sub ? `${nm}／${sub}` : nm; const last = qLog[qLog.length - 1]; if (typeof qlog === 'function' && !(last && last.type === '瀏覽頁面' && last.target === qCurPage && Date.now() - new Date(last.t).getTime() < 3000)) qlog('瀏覽頁面', qCurPage); } catch {}
       if ((target === 'db-center' || target === 'import') && !devOn()) { devNeed(); target = 'overview'; explicitSubNavId = undefined; }
       const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
       if (target !== 'system-settings') window.__lastPage = target === 'hourly-detail' ? 'hourly-overview' : target;
