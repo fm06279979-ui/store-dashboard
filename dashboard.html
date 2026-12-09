@@ -344,7 +344,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         <div class="gd-scene" data-t="7"><div id="g5" style="position:absolute;inset:0"><div class="m-win"><div class="m-main" style="padding:16px 20px"><b>❺ 病因判定</b><div class="m-sel chg" style="margin-top:6px"><span class="v0">ORD-02 訂量或排面與銷量不符（系統建議）</span><span class="v1" style="opacity:0;position:absolute;left:10px">EQP-01 設備故障／效能不佳</span></div><div class="list" style="opacity:0;position:absolute;left:20px;right:20px;top:66px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);font-size:12.5px;z-index:3"><div style="padding:6px 10px" class="pick">EQP-01 設備故障／效能不佳</div><div style="padding:6px 10px">OPS-01 尖峰動線塞車</div><div style="padding:6px 10px">ORD-01 訂貨保守造成缺貨</div><div style="padding:6px 10px;background:#f1f5f9">ORD-02 訂量與銷量不符（系統建議）</div><div style="padding:6px 10px">EXT-02 天候劇烈變化</div></div><p class="chgtxt" style="opacity:0;margin-top:8px;color:#b45309;font-weight:700;font-size:13px">改過的選單會變黃色，標示「已修改」</p><p style="margin-top:6px;color:#64748b;font-size:12.5px">同意系統建議就不用改</p></div></div><div class="cur-hand">👆</div></div></div>
         <div class="gd-scene" data-t="7"><div id="g6" style="position:absolute;inset:0"><div class="m-win"><div class="m-main" style="padding:16px 20px"><b>❻ 改善建議</b><div class="s1" style="opacity:0;margin-top:6px;font-size:12px;color:#64748b">行動一</div><div class="m-sel s1" style="opacity:0">ACT-07 依各時段銷售與廢棄細部微調</div><div class="s2" style="opacity:0;font-size:12px;color:#64748b">行動二（可選「不需要」）</div><div class="m-sel s2" style="opacity:0">ACT-08 調整貨架排面分配</div><div class="m-sel s3 m-note" style="opacity:0;color:#334155">補充說明：<span class="type">先確認冷藏櫃溫度</span></div></div></div></div></div>
         <div class="gd-scene" data-t="9"><div id="g7" style="position:absolute;inset:0;padding:16px 22px;display:flex;flex-direction:column;gap:8px;justify-content:center">
-          <div class="st" style="opacity:0;font-size:15px"><span class="m-btn" style="background:#eef2ff;color:#4338ca">① 填答者代號</span>　例：A01（不要填真實姓名）</div>
+          <div class="st" style="opacity:0;font-size:15px"><span class="m-btn" style="background:#eef2ff;color:#4338ca">① 填答者代號</span>　系統自動產生，不用填</div>
           <div class="st" style="opacity:0;font-size:15px"><span class="m-btn" style="background:#4f46e5;color:#fff">② ⬇ 匯出作答與操作紀錄 CSV</span></div>
           <div class="st" style="opacity:0;font-size:15px"><span class="m-btn" style="background:#f1f5f9;color:#334155">③ 選身分</span>　營業擔當／營業所長／外部人士／總部人員</div>
           <div class="st" style="opacity:0;font-size:15px"><span class="m-btn" style="background:#f1f5f9;color:#334155">④ 留手機</span>　09 開頭 10 碼，發獎勵用（可略過）</div>
@@ -929,7 +929,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         <div class="bg-white rounded-xl border-2 border-indigo-200 shadow-sm p-5 space-y-3 print:hidden" id="q-panel">
           <div class="flex flex-wrap items-start justify-between gap-2"><div><h4 class="text-base font-bold text-slate-800">📝 問卷作答與操作紀錄</h4><p class="text-xs text-slate-500 mt-0.5">上方各品群的「病因判定」「改善建議」可用下拉選單修改，選擇會自動儲存在本機。系統也會記錄看過哪些頁面、圖表數據與每次修改，可匯出 CSV 交回統計。</p></div><span class="text-xs font-semibold text-slate-500" id="q-stat"></span></div>
           <div class="flex flex-wrap items-end gap-3">
-            <label class="text-sm text-slate-700 font-semibold">填答者代號<input id="q-rid" class="block mt-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" style="width:200px" placeholder="例：A01（勿填真實姓名）" onchange="qSetRid(this.value)"></label>
+            <label class="text-sm text-slate-700 font-semibold">填答者代號（系統自動產生）<input id="q-rid" readonly class="block mt-1 border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-base font-mono font-bold text-indigo-700" style="width:200px"></label>
             <button onclick="qExportStart()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">⬇ 匯出作答與操作紀錄 CSV</button>
             <button onclick="qNewSession()" class="border border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">🔄 開始新填答（清除作答與紀錄）</button>
             <button onclick="qGuideOpen()" class="border border-indigo-300 text-indigo-700 text-sm font-semibold px-4 py-2 rounded-lg">🎬 看填寫說明</button>
@@ -2752,7 +2752,11 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     const qLoad = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch { return d; } };
     const qNewSid = () => 'S' + new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-T:]/g, '') + Math.random().toString(36).slice(2, 6).toUpperCase();
     let qAns = qLoad(QA_KEY, {}), qLog = qLoad(QL_KEY, []), qMeta = qLoad(QM_KEY, null), qSaveT = null;
-    if (!qMeta || !qMeta.sid) { qMeta = { rid: '', sid: qNewSid(), start: new Date().toISOString() }; try { localStorage.setItem(QM_KEY, JSON.stringify(qMeta)); } catch {} }
+    // 填答者代號由系統自動產生：R＋日期＋4 碼（不含易混淆字元），例：R1209-K7QF
+    const qNewRid = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', d = new Date(Date.now() + 8 * 36e5); let r = ''; const rnd = (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint8Array(4)) : [0, 0, 0, 0].map(() => Math.floor(Math.random() * 256)); for (const x of rnd) r += A[x % A.length]; return 'R' + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0') + '-' + r; };
+    if (!qMeta || !qMeta.sid) { qMeta = { rid: qNewRid(), sid: qNewSid(), start: new Date().toISOString() }; }
+    if (!qMeta.rid) qMeta.rid = qNewRid();
+    try { localStorage.setItem(QM_KEY, JSON.stringify(qMeta)); } catch {}
     const qSave = () => { clearTimeout(qSaveT); qSaveT = setTimeout(() => { try { localStorage.setItem(QL_KEY, JSON.stringify(qLog)); localStorage.setItem(QA_KEY, JSON.stringify(qAns)); localStorage.setItem(QM_KEY, JSON.stringify(qMeta)); } catch {} qStat(); }, 300); };
     let qCurPage = '';
     function qNavText(el) { return (el.innerText || '').split(/\s+/).filter(w => w && !/^[\d,.]+(組|天|筆|份|表|項)?$/.test(w) && !/^(AI|門檻)$/.test(w) && /[\w\u4e00-\u9fff]/.test(w)).join(' ').replace(/^[^\w\u4e00-\u9fff]+/, '').trim(); }
@@ -2794,7 +2798,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function qSetRid(v) { const o = qMeta.rid; qMeta.rid = String(v || '').trim().slice(0, 30); qlog('填寫填答者代號', '', o, qMeta.rid); }
     function qNewSession() {
       if ((qLog.length || Object.keys(qAns).length) && !confirm('確定開始新填答？目前的作答與操作紀錄會清除（請先匯出 CSV）。')) return;
-      qAns = {}; qLog = []; qMeta = { rid: '', sid: qNewSid(), start: new Date().toISOString() }; qlog('開始填答', '', '', qMeta.sid); renderSmartDiagnosisCards(); qStat(); showToast('已開始新填答', '作答與紀錄已清空，請填寫填答者代號');
+      qAns = {}; qLog = []; qMeta = { rid: qNewRid(), sid: qNewSid(), start: new Date().toISOString() }; qlog('開始填答', '', '', qMeta.sid); renderSmartDiagnosisCards(); qStat(); showToast('已開始新填答', `作答與紀錄已清空；新的填答者代號：${qMeta.rid}`);
     }
     const Q_ROLES = ['營業擔當', '營業所長', '外部人士', '總部人員'];
     let qRolePick = '';
@@ -2817,7 +2821,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     const qCsvCell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     function qExportCsv() {
-      const over = dxOver(), t0 = new Date(qMeta.start).getTime(), rid = maskText(qMeta.rid || '未填代號');
+      const over = dxOver(), t0 = new Date(qMeta.start).getTime(), rid = maskText(qMeta.rid || qNewRid());
       qlog('匯出作答紀錄', '', '', `${over.length} 個超標品群`);
       const cols = ['填答者', '場次', '序號', '時間', '經過秒數', '模式', '類型', '頁面', '對象', '修改前／原值', '選擇／數值', '系統建議', '與系統一致'];
       const rows = qLog.map((e, n) => [rid, qMeta.sid, n + 1, new Date(e.t).toLocaleString('zh-TW', { hour12: false }), Math.round((new Date(e.t).getTime() - t0) / 1000), e.mode, e.type, e.page, maskText(e.target), maskText(e.before), maskText(e.after), e.sys, e.sys ? (e.after === e.sys ? 1 : 0) : '']);
@@ -2841,7 +2845,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       ['看懂一張診斷卡', '❶～❹ 是系統的推理（報廢多高、是暫時還是持續、內部或外部原因、找到哪些證據）；❺ 病因、❻ 建議是請您評審的下拉選單。'],
       ['第 4 步：判斷病因（❺）', '您覺得報廢偏高真正的原因是什麼？同意系統建議就不用改；不同意就從下拉選單選您的判斷，改過會變黃色。'],
       ['第 5 步：選改善建議（❻）', '如果您是擔當，會請門市怎麼做？選行動一、行動二（第二項可選「不需要」），有想法寫在補充說明。'],
-      ['第 6 步：匯出作答', '到診斷頁最下方：填代號 → 按「匯出 CSV」→ 選身分 → 留手機（可略過）→ 下載檔案。'],
+      ['第 6 步：匯出作答', '到診斷頁最下方：按「匯出 CSV」→ 選身分 → 留手機（可略過）→ 下載檔案。填答者代號由系統自動產生，不用填。'],
       ['最後：傳回檔案', '把下載的「問卷紀錄_…csv」用 LINE 或 Email 傳給研究者，就完成了。謝謝您！']
     ];
     let qgI = 0, qgT = null, qgPlaying = true;
