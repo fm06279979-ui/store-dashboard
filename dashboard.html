@@ -44,6 +44,8 @@
     .m-sel{border:1.5px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-size:13px;background:#fff;margin:4px 0;position:relative}
     .m-sel:after{content:'▾';position:absolute;right:8px;color:#64748b}
     .m-note:after{content:''}
+    #ov-holiday table{table-layout:auto;min-width:0!important}#ov-holiday th{white-space:normal}#ov-holiday td:first-child{white-space:normal;word-break:break-all}#ov-holiday td:nth-child(2),#ov-holiday td:nth-child(3){white-space:nowrap}
+    @media (max-width:520px){#ov-holiday table{font-size:.8rem}#ov-holiday td,#ov-holiday th{padding:6px 5px!important}}
     @media (max-width:520px){.gd-stage{height:310px;margin:8px 12px 0}.m-win{left:3%;right:3%}.m-side{font-size:10px;padding:8px 4px}.m-main{font-size:11px;padding:8px}.gd-txt h3{font-size:21px}.gd-txt p{font-size:17px}}
     .cur-hand{position:absolute;width:30px;height:30px;font-size:26px;line-height:1;z-index:5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));left:80%;top:80%}
     .tap{position:absolute;width:40px;height:40px;border-radius:999px;border:3px solid #6366f1;opacity:0;z-index:4}
@@ -412,6 +414,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     <!-- 左側導航欄 -->
     <aside class="w-64 bg-white border-r border-slate-200 flex flex-col flex-shrink-0 print:hidden">
       <div class="flex flex-col justify-center px-6 py-3 border-b border-slate-100" style="min-height:4rem;flex-shrink:0"><span class="text-xl font-bold text-blue-600">⚡ 門市智能看板</span><span class="text-[11px] font-semibold text-slate-600 leading-snug mt-1">專案：店舖異常智能診斷卡開發與建議行動準確性驗證</span><span class="text-[11px] text-slate-400">作者：fm06279979</span></div>
+      <div class="px-4 py-2 border-b border-slate-100 no-print" style="flex-shrink:0"><p class="text-[11px] font-bold text-slate-500 mb-1">📐 數字顯示方式（全站一致）</p><div class="flex rounded-lg overflow-hidden border border-indigo-200 text-xs font-bold"><button data-agg-btn="avg" onclick="setAggMode('avg')" class="flex-1 py-1.5">日平均</button><button data-agg-btn="sum" onclick="setAggMode('sum')" class="flex-1 py-1.5 border-l border-indigo-200">期間合計</button></div><p class="text-[10px] text-slate-400 mt-1 leading-snug">比率（廢棄率、佔比）一律為期間加權，不受切換影響</p></div>
       <div class="px-5 py-3 bg-slate-50 border-b border-slate-100 space-y-1">
         <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">當前資料庫門市</p>
         <p class="text-sm font-bold text-slate-800" id="sidebar-store-name">尚未匯入</p>
@@ -574,15 +577,16 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div onclick="openImportPage('hourly','nav-import-hourly')" class="cursor-pointer bg-white p-3.5 rounded-xl border border-slate-200 flex items-center justify-between"><div><p class="text-[11px] font-bold text-slate-400">類別 6：銷售時段</p><p class="text-xs font-bold text-slate-700 mt-0.5 truncate max-w-[130px]" id="db-slot-hourly">未載入報表</p></div><span id="db-dot-hourly" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">實銷合計 (來自銷售/日商)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-sales" class="text-2xl font-bold text-slate-900">$0</h2><span id="kpi-sales-badge" class="text-xs font-semibold text-slate-400">--</span></div><p id="kpi-sales-desc" class="text-xs text-slate-400 mt-1">尚無銷售數據</p></div>
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">廢棄合計 (來自廢棄表)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-waste" class="text-2xl font-bold text-slate-900">--</h2><span id="kpi-waste-badge" class="text-xs font-semibold text-slate-400">未匯入</span></div><p id="kpi-waste-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格，不產生廢棄數據</p></div>
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">來客總人次 (來自來客表)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-traffic" class="text-2xl font-bold text-slate-900">0</h2><span id="kpi-traffic-badge" class="text-xs font-semibold text-slate-400">--</span></div><p id="kpi-traffic-desc" class="text-xs text-slate-400 mt-1">尚無來客數據</p></div>
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p id="kpi-ratio-title" class="text-xs font-semibold text-slate-500 uppercase">鮮食平均廢棄率 (廢棄/進貨)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-ratio" class="text-2xl font-bold text-slate-900">--</h2><span id="kpi-ratio-badge" class="text-xs font-semibold text-slate-400">未匯入</span></div><p id="kpi-ratio-desc" class="text-xs text-slate-400 mt-1">匯入「廢棄」表格後計算</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="實銷合計 (來自銷售/日商)" data-a="實銷日平均 (來自銷售/日商)">實銷日平均 (來自銷售/日商)</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-sales" class="text-2xl font-bold text-slate-900">$0</h2><span id="kpi-sales-badge" class="text-xs font-semibold text-slate-400">--</span></div><p id="kpi-sales-desc" class="text-xs text-slate-400 mt-1">尚無銷售數據</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="廢棄合計 (來自廢棄表)" data-a="廢棄日平均 (來自廢棄表)">廢棄日平均 (來自廢棄表)</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-waste" class="text-2xl font-bold text-slate-900">--</h2><span id="kpi-waste-badge" class="text-xs font-semibold text-slate-400">未匯入</span></div><p id="kpi-waste-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格，不產生廢棄數據</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="來客總人次 (來自來客表)" data-a="來客日平均人次 (來自來客表)">來客日平均人次 (來自來客表)</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-traffic" class="text-2xl font-bold text-slate-900">0</h2><span id="kpi-traffic-badge" class="text-xs font-semibold text-slate-400">--</span></div><p id="kpi-traffic-desc" class="text-xs text-slate-400 mt-1">尚無來客數據</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p id="kpi-ratio-title" class="text-xs font-semibold text-slate-500 uppercase">鮮食廢棄率（加權：Σ廢棄÷Σ進貨）</p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-ratio" class="text-2xl font-bold text-slate-900">--</h2><span id="kpi-ratio-badge" class="text-xs font-semibold text-slate-400">未匯入</span></div><p id="kpi-ratio-desc" class="text-xs text-slate-400 mt-1">匯入「廢棄」表格後計算</p></div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800 mb-4" id="overview-trend-title">實銷金額每日走勢（尚未匯入廢棄表）</h3><div class="h-64 relative"><canvas id="overviewTrendChart"></canvas></div></div>
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 id="ratio-trend-title" class="font-bold text-slate-800 mb-4">鮮食廢棄率逐日變化 (%，廢棄÷進貨)</h3><div class="h-64 relative"><canvas id="ratioTrendChart"></canvas></div></div>
           </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-3"><h3 class="font-bold text-slate-800">平日 vs 假日（日平均比較）</h3><p class="text-xs text-slate-400" style="min-width:0;flex:1 1 220px;white-space:normal">假日＝週六、週日與固定日期國定假日（農曆節日未列入）；天數不同，所以一律用日平均比較；廢棄率為加權（Σ÷Σ）</p></div><div class="overflow-x-auto" id="ov-holiday"></div></div>
         </main>
       </div>
 
@@ -659,7 +663,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         </header>
         <main class="p-6 space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">當前報表累計廢棄</p><div class="flex items-baseline gap-2 mt-2"><h2 id="month-kpi-waste" class="text-2xl font-bold text-slate-900">--</h2><span id="month-kpi-sub" class="text-xs font-semibold text-slate-400">未匯入廢棄表</span></div><p id="month-kpi-avg" class="text-xs text-slate-400 mt-1">匯入「廢棄」表格後顯示</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="當前報表累計廢棄" data-a="當前報表廢棄日平均">當前報表廢棄日平均</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="month-kpi-waste" class="text-2xl font-bold text-slate-900">--</h2><span id="month-kpi-sub" class="text-xs font-semibold text-slate-400">未匯入廢棄表</span></div><p id="month-kpi-avg" class="text-xs text-slate-400 mt-1">匯入「廢棄」表格後顯示</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase" id="top-item-title">第一大耗損品群：--</p><div class="flex items-baseline gap-2 mt-2"><h2 id="top-item-val" class="text-2xl font-bold text-slate-900">--</h2><span id="top-item-pct" class="text-xs font-semibold text-slate-400">--</span></div><p class="text-xs text-slate-400 mt-1" id="top-item-desc">尚未匯入廢棄品群資料</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase" id="stat-card-title">最低廢棄單日</p><div class="flex items-baseline gap-2 mt-2"><h2 id="stat-card-val" class="text-2xl font-bold text-slate-900">--</h2><span id="stat-card-badge" class="text-xs font-semibold text-slate-400">--</span></div><p class="text-xs text-slate-400 mt-1" id="stat-card-desc">尚未匯入逐日紀錄</p></div>
           </div>
@@ -709,7 +713,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><div class="mb-4"><h3 class="font-bold text-slate-800">來客數走勢 (依匯入之日期或時段)</h3><p class="text-xs text-slate-400" id="traffic-chart-desc">尚無來客資料</p></div><div class="h-64 relative"><canvas id="trafficHourlyChart"></canvas></div></div>
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800 mb-4">前 5 大來客日 / 時段</h3><div id="traffic-peak-rank"></div></div>
           </div>
-        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800">時段來客尖峰比較（期間累計）</h3><p class="text-xs text-slate-400 mb-4" id="tr-hours-desc">尚無逐日 × 時段來客資料</p><div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2"><div class="h-72 relative"><canvas id="trafficHoursChart"></canvas></div></div><div><p class="text-xs font-semibold text-slate-500 mb-3">前 5 大尖峰時段</p><div id="tr-peak-hours"></div></div></div></div>
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800"><span class="agg-t" data-s="時段來客尖峰比較（期間累計）" data-a="時段來客尖峰比較（每日平均）">時段來客尖峰比較（每日平均）</span></h3><p class="text-xs text-slate-400 mb-4" id="tr-hours-desc">尚無逐日 × 時段來客資料</p><div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2"><div class="h-72 relative"><canvas id="trafficHoursChart"></canvas></div></div><div><p class="text-xs font-semibold text-slate-500 mb-3">前 5 大尖峰時段</p><div id="tr-peak-hours"></div></div></div></div>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"><div class="p-6"><h3 class="font-bold text-slate-800">日期 × 時段 來客熱力表</h3><p class="text-xs text-slate-400">顏色越深代表該日該時段來客越多；「合計」為本系統由明細加總</p></div><div class="overflow-x-auto p-4" id="tr-heat"></div></div>
         </main>
       </div>
@@ -722,17 +726,17 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         </header>
         <main class="p-6 space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">全分組累計銷量</p><div class="flex items-baseline gap-2 mt-2"><h2 id="hrov-total" class="text-2xl font-bold text-slate-900">0</h2></div><p id="hrov-total-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="全分組累計銷量" data-a="全分組日平均銷量">全分組日平均銷量</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="hrov-total" class="text-2xl font-bold text-slate-900">0</h2></div><p id="hrov-total-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">分組數</p><div class="flex items-baseline gap-2 mt-2"><h2 id="hrov-groups" class="text-2xl font-bold hr-accent">0 組</h2></div><p id="hrov-groups-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">全店尖峰時段</p><div class="flex items-baseline gap-2 mt-2"><h2 id="hrov-peak" class="text-2xl font-bold text-slate-900">--</h2></div><p id="hrov-peak-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">銷量最高分組</p><div class="flex items-baseline gap-2 mt-2"><h2 id="hrov-top" class="text-2xl font-bold text-emerald-600">--</h2></div><p id="hrov-top-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><div class="mb-4"><h3 class="font-bold text-slate-800">全鮮食合計 · 每日銷量</h3><p class="text-xs text-slate-400" id="hrov-daily-desc">尚無銷售時段資料</p></div><div class="h-64 relative"><canvas id="hourlyDailyAllChart"></canvas></div></div>
-            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800 mb-4">各分組累計銷量</h3><div class="h-64 relative"><canvas id="hourlyGroupRankChart"></canvas></div></div>
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800 mb-4"><span class="agg-t" data-s="各分組累計銷量" data-a="各分組日平均銷量">各分組日平均銷量</span></h3><div class="h-64 relative"><canvas id="hourlyGroupRankChart"></canvas></div></div>
           </div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800">時段銷售尖峰比較（所有鮮食合計）</h3><p class="text-xs text-slate-400 mb-4" id="hrov-hours-desc">尚無銷售時段資料</p>
+            <h3 class="font-bold text-slate-800"><span class="agg-t" data-s="時段銷售尖峰比較（所有鮮食合計）" data-a="時段銷售尖峰比較（所有鮮食，每日平均）">時段銷售尖峰比較（所有鮮食，每日平均）</span></h3><p class="text-xs text-slate-400 mb-4" id="hrov-hours-desc">尚無銷售時段資料</p>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div class="lg:col-span-2"><div class="h-72 relative"><canvas id="hourlyAllHoursChart"></canvas></div></div>
               <div><p class="text-xs font-semibold text-slate-500 mb-3">前 5 大尖峰時段</p><div id="hrov-peak-rank"></div></div>
@@ -756,7 +760,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">銷量最高日</p><div class="flex items-baseline gap-2 mt-2"><h2 id="hrd-peakday" class="text-2xl font-bold text-emerald-600">--</h2></div><p id="hrd-peakday-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><div class="mb-4"><h3 class="font-bold text-slate-800">24 小時銷量分布（期間累計）</h3><p class="text-xs text-slate-400" id="hrd-top3">尚無數據</p></div><div class="h-64 relative"><canvas id="hourlyDetailHoursChart"></canvas></div></div>
+            <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><div class="mb-4"><h3 class="font-bold text-slate-800"><span class="agg-t" data-s="24 小時銷量分布（期間累計）" data-a="24 小時銷量分布（每日平均）">24 小時銷量分布（每日平均）</span></h3><p class="text-xs text-slate-400" id="hrd-top3">尚無數據</p></div><div class="h-64 relative"><canvas id="hourlyDetailHoursChart"></canvas></div></div>
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800 mb-4">每日銷量走勢</h3><div class="h-64 relative"><canvas id="hourlyDetailDailyChart"></canvas></div></div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-6 pt-5 pb-3"><h3 class="font-bold text-slate-800">日期 × 時段熱力表</h3><p class="text-xs text-slate-400">顏色越深代表該日該時段銷量越高；「合計」為本系統由明細加總</p></div><div class="overflow-x-auto pb-4" id="hrd-heat"></div></div>
@@ -771,8 +775,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         </header>
         <main class="p-6 space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">「銷售」表累計實績</p><div class="flex items-baseline gap-2 mt-2"><h2 id="sales-kpi-total" class="text-2xl font-bold text-slate-900">$0</h2></div><p id="sales-kpi-total-desc" class="text-xs text-slate-400 mt-1">尚無「銷售」報表</p></div>
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">「銷售分析」品群合計</p><div class="flex items-baseline gap-2 mt-2"><h2 id="sales-analysis-kpi-total" class="text-2xl font-bold text-blue-600">$0</h2></div><p id="sales-analysis-kpi-desc" class="text-xs text-slate-400 mt-1">尚無「銷售分析」報表</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="「銷售」表累計實績" data-a="「銷售」表日平均實績">「銷售」表日平均實績</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="sales-kpi-total" class="text-2xl font-bold text-slate-900">$0</h2></div><p id="sales-kpi-total-desc" class="text-xs text-slate-400 mt-1">尚無「銷售」報表</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="「銷售分析」品群合計" data-a="「銷售分析」品群日平均">「銷售分析」品群日平均</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="sales-analysis-kpi-total" class="text-2xl font-bold text-blue-600">$0</h2></div><p id="sales-analysis-kpi-desc" class="text-xs text-slate-400 mt-1">尚無「銷售分析」報表</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">第一主力銷售品群</p><div class="flex items-baseline gap-2 mt-2"><h2 id="sales-kpi-top" class="text-xl font-bold text-emerald-600 truncate">--</h2></div><p id="sales-kpi-top-desc" class="text-xs text-slate-400 mt-1">尚無數據</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">銷廢比 (銷售/廢棄)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="sales-kpi-ratio" class="text-2xl font-bold text-purple-600">--</h2></div><p id="sales-kpi-ratio-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格</p></div>
           </div>
@@ -791,9 +795,9 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         </header>
         <main class="p-6 space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">實銷扣除廢棄淨額</p><div class="flex items-baseline gap-2 mt-2"><h2 id="cross-kpi-net" class="text-2xl font-bold text-indigo-600">--</h2></div><p id="cross-kpi-net-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="實銷扣除廢棄淨額" data-a="實銷扣除廢棄淨額（日平均）">實銷扣除廢棄淨額（日平均）</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="cross-kpi-net" class="text-2xl font-bold text-indigo-600">--</h2></div><p id="cross-kpi-net-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">人均消費 (銷售/來客)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="cross-kpi-ticket" class="text-2xl font-bold text-emerald-600">$0</h2></div><p id="cross-kpi-ticket-desc" class="text-xs text-slate-400 mt-1">需有銷售/日商表與來客表</p></div>
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p id="cross-kpi-wasterate-title" class="text-xs font-semibold text-slate-500 uppercase">鮮食平均廢棄率 (廢棄/進貨)</p><div class="flex items-baseline gap-2 mt-2"><h2 id="cross-kpi-wasterate" class="text-2xl font-bold text-rose-600">--</h2></div><p id="cross-kpi-wasterate-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格</p></div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p id="cross-kpi-wasterate-title" class="text-xs font-semibold text-slate-500 uppercase">鮮食廢棄率（加權：Σ廢棄÷Σ進貨）</p><div class="flex items-baseline gap-2 mt-2"><h2 id="cross-kpi-wasterate" class="text-2xl font-bold text-rose-600">--</h2></div><p id="cross-kpi-wasterate-desc" class="text-xs text-slate-400 mt-1">尚未匯入「廢棄」表格</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase">資料庫就緒度</p><div class="flex items-baseline gap-2 mt-2"><h2 id="cross-kpi-ready" class="text-2xl font-bold text-slate-900">0 / 6 表</h2></div><p id="cross-kpi-ready-desc" class="text-xs text-slate-400 mt-1">請依檔名匯入各類報表</p></div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -805,7 +809,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><div class="mb-4"><h3 class="font-bold text-slate-800">鮮食銷售金額佔日商比例（逐日時序列）</h3><p class="text-xs text-slate-400" id="cs-desc">匯入「日商」（或含銷售金額的來客表）與「銷售／銷售分析」後自動計算</p></div><div class="h-64 relative"><canvas id="crossShareChart"></canvas></div></div>
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-center gap-4">
               <div><p class="text-xs font-semibold text-slate-500 uppercase">鮮食佔日商平均（期間加權）</p><h2 id="cs-avg" class="text-3xl font-black text-orange-600 mt-1">--</h2><p id="cs-avg-desc" class="text-xs text-slate-400 mt-1">尚無資料</p></div>
-              <div class="border-t border-slate-100 pt-3"><p class="text-xs font-semibold text-slate-500">逐日平均佔比</p><p id="cs-mean" class="text-xl font-bold text-slate-800 mt-1">--</p></div>
+              <div class="border-t border-slate-100 pt-3"><p class="text-xs font-semibold text-slate-500">逐日佔比區間（最低～最高）</p><p id="cs-mean" class="text-xl font-bold text-slate-800 mt-1">--</p></div>
               <div class="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3"><div><p class="text-[11px] text-slate-400">最高日</p><p id="cs-max" class="text-sm font-bold text-emerald-600">--</p></div><div><p class="text-[11px] text-slate-400">最低日</p><p id="cs-min" class="text-sm font-bold text-rose-600">--</p></div></div>
             </div>
           </div>
@@ -2079,6 +2083,51 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('label-sub-series', dbState.waste && wI.tag ? `📈 ${wI.tag} 時序與佔比` : '📈 時序趨勢與佔比');
       setTxt('badge-series', wFiles.length ? `${wFiles.length}份` : '--');
     }
+    // ==================== 統計口徑：合計／日平均（全站一致）====================
+    // 金額、數量、來客：依切換顯示「期間合計」或「日平均」（＝期間合計 ÷ 天數）；比率一律用期間加權（Σ分子 ÷ Σ分母）。
+    const AGG_KEY = 'agg-mode-v1';
+    let aggMode = (() => { try { return localStorage.getItem(AGG_KEY) || 'avg'; } catch { return 'avg'; } })();
+    const aggAvg = () => aggMode === 'avg';
+    const recDays = (r) => Math.max(1, (r?.dailyRecords || []).length || 1);
+    const aggV = (total, days) => (aggAvg() && days > 0) ? total / days : total;
+    const aggR = (v) => aggAvg() ? (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10) : Math.round(v * 100) / 100;
+    const aggMoney = (total, days) => '$' + Math.round(aggV(total, days)).toLocaleString() + (aggAvg() ? ' /日' : '');
+    const aggNum = (total, days, unit = '') => aggR(aggV(total, days)).toLocaleString() + unit + (aggAvg() ? ' /日' : '');
+    const aggTag = (days) => aggAvg() ? `日平均＝${days} 天合計 ÷ ${days}` : `期間合計（${days} 天）`;
+    const aggWord = () => aggAvg() ? '日平均' : '期間合計';
+    function aggRefreshLabels() {
+      document.querySelectorAll('.agg-t').forEach(el => { el.textContent = aggAvg() ? el.dataset.a : el.dataset.s; });
+      document.querySelectorAll('[data-agg-btn]').forEach(b => { const on = b.dataset.aggBtn === aggMode; b.style.background = on ? '#4f46e5' : '#fff'; b.style.color = on ? '#fff' : '#334155'; });
+    }
+    function setAggMode(m) {
+      if (m === aggMode) return; const old = aggMode; aggMode = m; try { localStorage.setItem(AGG_KEY, m); } catch {}
+      if (typeof qlog === 'function') qlog('切換統計口徑', '', old === 'avg' ? '日平均' : '期間合計', m === 'avg' ? '日平均' : '期間合計');
+      aggRefreshLabels(); try { syncAllUIWithDatabase(); } catch {}
+      showToast(`已切換為「${aggWord()}」`, aggAvg() ? '金額、數量、來客都換算成每天平均；比率不受影響' : '金額、數量、來客顯示整段期間的合計；比率不受影響');
+    }
+    window.addEventListener('DOMContentLoaded', aggRefreshLabels);
+    // ---- 平日／假日比較（日平均）：週六日＋固定日期國定假日（農曆節日未列入）----
+    const TW_FIXED_HOLIDAYS = new Set(['01/01', '02/28', '04/04', '04/05', '05/01', '09/28', '10/10', '10/25', '12/25']);
+    function isHolidayDay(d) { const w = weekdayOf(d); if (w === 0 || w === 6) return true; const m = String(d.day).match(/(\d{1,2})\/(\d{1,2})/); return !!m && TW_FIXED_HOLIDAYS.has(`${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`); }
+    function renderHolidayCompare() {
+      const box = $('ov-holiday'); if (!box) return;
+      const sRec = dbState.sales || dbState['sales-analysis'] || dbState['daily-sales'], wRec = dbState.waste, tRec = dbState.traffic;
+      const io = [dbState['sales-analysis'], dbState.sales].find(r => r?.inout?.stock > 0);
+      const days = new Map(); const add = (rec, key) => (rec?.dailyRecords || []).forEach(d => { const o = days.get(d.day) || { day: d.day, wk: d.wk }; o[key] = (o[key] || 0) + d.value; days.set(d.day, o); });
+      add(sRec, 's'); add(wRec, 'w'); add(tRec, 't');
+      if (io) io.inout.days.forEach((d, k) => { const o = days.get(d) || { day: d }; o.st = io.inout.dStock[k]; o.wi = io.inout.dWaste[k]; days.set(d, o); });
+      const all = [...days.values()].filter(d => weekdayOf(d) >= 0);
+      if (!all.length) { box.innerHTML = '<p class="text-sm text-slate-400 py-6 text-center">匯入含逐日資料的報表後自動比較</p>'; return; }
+      const grp = (h) => { const L = all.filter(d => isHolidayDay(d) === h), sum = (k) => L.reduce((a, d) => a + (d[k] || 0), 0), cnt = (k) => L.filter(d => d[k] != null).length;
+        const rate = io ? (sum('st') > 0 ? sum('wi') / sum('st') * 100 : null) : (sum('s') > 0 ? (() => { const B = L.filter(d => d.s != null && d.w != null); const ss = B.reduce((a, d) => a + d.s, 0); return ss > 0 ? B.reduce((a, d) => a + d.w, 0) / ss * 100 : null; })() : null);
+        return { n: L.length, s: cnt('s') ? sum('s') / cnt('s') : null, w: cnt('w') ? sum('w') / cnt('w') : null, t: cnt('t') ? sum('t') / cnt('t') : null, rate }; };
+      const P = grp(false), H = grp(true), money = (v) => v == null ? '--' : '$' + Math.round(v).toLocaleString(), num = (v) => v == null ? '--' : Math.round(v).toLocaleString(), pct = (v) => v == null ? '--' : v.toFixed(2) + '%';
+      const diff = (a, b, badUp) => (a == null || b == null || !a) ? '' : `<span style="color:${(b >= a) !== !!badUp ? '#16a34a' : '#e11d48'};font-weight:700">${b >= a ? '+' : ''}${((b / a - 1) * 100).toFixed(1)}%</span>`;
+      const row = (k, lbl, f) => `<tr><td style="padding:8px 12px;font-weight:600;color:#334155">${lbl}</td><td style="padding:8px 12px;text-align:right">${f(P[k])}</td><td style="padding:8px 12px;text-align:right">${f(H[k])}</td><td style="padding:8px 12px;text-align:right">${k === 'rate' ? (P.rate != null && H.rate != null ? `<b style="color:${H.rate > P.rate ? '#e11d48' : '#16a34a'}">${(H.rate - P.rate >= 0 ? '+' : '') + (H.rate - P.rate).toFixed(2)}</b> 個百分點` : '') : diff(P[k], H[k], k === 'w')}</td></tr>`;
+      box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:.95rem"><thead><tr style="background:#f8fafc;color:#475569"><th style="padding:8px 12px;text-align:left">項目（日平均）</th><th style="padding:8px 12px;text-align:right">平日（${P.n} 天）</th><th style="padding:8px 12px;text-align:right">假日（${H.n} 天）</th><th style="padding:8px 12px;text-align:right">假日 vs 平日</th></tr></thead><tbody>`
+        + (sRec ? row('s', '實銷金額', money) : '') + (wRec ? row('w', '廢棄金額', money) : '') + (tRec ? row('t', '來客人次', num) : '') + row('rate', io ? '廢棄率（加權：Σ廢棄÷Σ進貨）' : '廢棄率（加權：Σ廢棄÷Σ銷售）', pct) + '</tbody></table>';
+    }
+
     function syncAllUIWithDatabase() {
       const any = dbState.waste || dbState['daily-sales'] || dbState.sales || dbState['sales-analysis'] || dbState.traffic || dbState.hourly;
       const sn = any ? any.storeName : '尚未匯入';
@@ -2162,12 +2211,12 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('overview-title', (sRec || wRec || tRec) ? `${(sRec || wRec || tRec).storeName} - 門市鮮食損益與廢棄總覽` : '門市鮮食損益與廢棄總覽');
       setTxt('overview-subtitle', `資料庫就緒度：${ALL_CATEGORIES.filter(k => dbState[k]).length} / ${ALL_CATEGORIES.length} 類報表（共 ${dbState.allRecords.length} 筆紀錄）`);
       const sv = sRec ? sRec.totalValue : 0, tv = tRec ? tRec.totalValue : 0;
-      setTxt('kpi-sales', '$' + sv.toLocaleString()); setTxt('kpi-sales-badge', sRec ? sRec.categoryLabel : '--'); setTxt('kpi-sales-desc', sRec ? sRec.fileName : '尚無銷售數據');
-      setTxt('kpi-traffic', tv.toLocaleString()); setTxt('kpi-traffic-badge', tRec ? '人次' : '--'); setTxt('kpi-traffic-desc', tRec ? tRec.fileName : '尚無來客數據');
+      setTxt('kpi-sales', aggMoney(sv, recDays(sRec))); setTxt('kpi-sales-badge', sRec ? sRec.categoryLabel : '--'); setTxt('kpi-sales-desc', sRec ? `${aggTag(recDays(sRec))}｜${sRec.fileName}` : '尚無銷售數據');
+      setTxt('kpi-traffic', tRec ? aggNum(tv, recDays(tRec)) : '0'); setTxt('kpi-traffic-badge', tRec ? '人次' : '--'); setTxt('kpi-traffic-desc', tRec ? `${aggTag(recDays(tRec))}｜${tRec.fileName}` : '尚無來客數據');
 
       if (!wRec) {
         setTxt('kpi-waste', '--'); setTxt('kpi-waste-badge', '未匯入'); setTxt('kpi-waste-desc', '尚未匯入「廢棄」表格，不產生廢棄數據');
-        setTxt('kpi-ratio-title', '鮮食平均廢棄率 (廢棄/進貨)'); setTxt('kpi-ratio', '--'); setTxt('kpi-ratio-badge', '未匯入'); setTxt('kpi-ratio-desc', '匯入「進銷廢月報」後計算');
+        setTxt('kpi-ratio-title', '鮮食廢棄率（加權：Σ廢棄÷Σ進貨）'); setTxt('kpi-ratio', '--'); setTxt('kpi-ratio-badge', '未匯入'); setTxt('kpi-ratio-desc', '匯入「進銷廢月報」後計算');
         setTxt('overview-trend-title', '實銷金額每日走勢（尚未匯入廢棄表）');
         const sL = (sRec?.dailyRecords || []).map(d => d.day), sD = (sRec?.dailyRecords || []).map(d => d.value);
         upsertChart('overviewTrendChart', 'bar', { labels: sL, datasets: sL.length ? [{ type: 'bar', label: '實銷/日商金額', data: sD, backgroundColor: '#3b82f6', yAxisID: 'y' }] : [] }, { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } });
@@ -2175,11 +2224,11 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         return;
       }
       const wv = wRec.totalValue;
-      setTxt('kpi-waste', '$' + wv.toLocaleString()); setTxt('kpi-waste-badge', wRec.period); setTxt('kpi-waste-desc', wRec.fileName);
+      setTxt('kpi-waste', aggMoney(wv, recDays(wRec))); setTxt('kpi-waste-badge', wRec.period); setTxt('kpi-waste-desc', `${aggTag(recDays(wRec))}｜${wRec.fileName}`);
       setTxt('overview-trend-title', '實銷 vs 廢棄金額每日走勢');
       const io = [dbState['sales-analysis'], dbState.sales].find(r => r?.inout?.stock > 0), svo = overlapTotal(sRec, wRec);
-      if (io) { const q = io.inout, rate = (q.waste / q.stock) * 100; setTxt('kpi-ratio-title', '鮮食平均廢棄率 (廢棄/進貨)'); setTxt('kpi-ratio', rate.toFixed(2) + '%'); setTxt('kpi-ratio-badge', rate <= 8 ? '控制優良' : '需留意'); setTxt('kpi-ratio-desc', `進銷廢表：廢棄 $${q.waste.toLocaleString()} ÷ 進貨 $${q.stock.toLocaleString()}（銷售 $${q.sales.toLocaleString()}）`); }
-      else if (svo > 0) { const rate = (wv / svo) * 100; setTxt('kpi-ratio-title', '鮮食平均廢棄率 (廢棄/銷售，估算)'); setTxt('kpi-ratio', rate.toFixed(2) + '%'); setTxt('kpi-ratio-badge', rate <= 8 ? '控制優良' : '需留意'); setTxt('kpi-ratio-desc', `未匯入進銷廢表，暫以廢棄÷銷售估算；同期間每銷售 $${Math.round(svo / Math.max(wv, 1))} 損耗 $1`); }
+      if (io) { const q = io.inout, rate = (q.waste / q.stock) * 100; setTxt('kpi-ratio-title', '鮮食廢棄率（加權：Σ廢棄÷Σ進貨）'); setTxt('kpi-ratio', rate.toFixed(2) + '%'); setTxt('kpi-ratio-badge', rate <= 8 ? '控制優良' : '需留意'); setTxt('kpi-ratio-desc', `進銷廢表：廢棄 $${q.waste.toLocaleString()} ÷ 進貨 $${q.stock.toLocaleString()}（銷售 $${q.sales.toLocaleString()}）`); }
+      else if (svo > 0) { const rate = (wv / svo) * 100; setTxt('kpi-ratio-title', '鮮食廢棄率（加權：Σ廢棄÷Σ銷售，估算）'); setTxt('kpi-ratio', rate.toFixed(2) + '%'); setTxt('kpi-ratio-badge', rate <= 8 ? '控制優良' : '需留意'); setTxt('kpi-ratio-desc', `未匯入進銷廢表，暫以廢棄÷銷售估算；同期間每銷售 $${Math.round(svo / Math.max(wv, 1))} 損耗 $1`); }
       else { setTxt('kpi-ratio', '--'); setTxt('kpi-ratio-badge', '缺進銷廢表'); setTxt('kpi-ratio-desc', '匯入「進銷廢月報」後由進貨與廢棄計算'); }
 
       const lSet = new Set(); (sRec?.dailyRecords || []).forEach(d => lSet.add(d.day)); (wRec?.dailyRecords || []).forEach(d => lSet.add(d.day));
@@ -2193,11 +2242,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       else rateArr = labels.map(l => (sMap[l] > 0 && wMap[l] >= 0) ? Number(((wMap[l] / sMap[l]) * 100).toFixed(2)) : null);
       setTxt('ratio-trend-title', rTitle);
       const rds = rateArr.some(v => v !== null) ? [{ label: '廢棄率 (%)', data: rateArr, borderColor: '#f97316', fill: true, backgroundColor: 'rgba(249,115,22,0.1)' }] : [];
-      if (rds.length && avgLine !== null) rds.push({ label: `月平均 ${avgLine}%`, data: rLabels.map(() => avgLine), borderColor: '#64748b', borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, fill: false });
+      if (rds.length && avgLine !== null) rds.push({ label: `期間加權 ${avgLine}%`, data: rLabels.map(() => avgLine), borderColor: '#64748b', borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, fill: false });
       upsertChart('ratioTrendChart', 'line', { labels: rds.length ? rLabels : [], datasets: rds }, { responsive: true, maintainAspectRatio: false });
     }
 
+    function syncMonthWasteSectionHook() { try { renderHolidayCompare(); } catch {} }
     function syncMonthWasteSection() {
+      syncMonthWasteSectionHook();
       const rec = dbState.waste;
       if (!rec) {
         setTxt('month-badge-header', '當前門市：尚未匯入'); setTxt('month-view-header-title', '本月鮮食廢棄分析總覽'); setTxt('month-desc-header', '統計期間：尚未匯入「廢棄」報表，不產生任何廢棄數據');
@@ -2217,12 +2268,12 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('month-badge-header', `當前門市：${rec.storeName} (${info.format})`);
       setTxt('month-view-header-title', `${rec.storeName} - ${info.tag || '本月'}鮮食廢棄分析總覽`);
       setTxt('month-desc-header', `來源檔案：${rec.fileName} ｜ ${rec.period} ｜ 合計 $${totalW.toLocaleString()}`);
-      setTxt('month-kpi-waste', '$' + totalW.toLocaleString()); setTxt('month-kpi-sub', `共 ${days} 天數據`); setTxt('month-kpi-avg', `平均每日報廢 $${(days ? Math.round(totalW / days) : totalW).toLocaleString()}`);
-      setTxt('top-item-title', `第一大耗損品群：${top.name}`); setTxt('top-item-val', '$' + top.value.toLocaleString()); setTxt('top-item-pct', `佔比 ${topP}%`); setTxt('top-item-desc', `來自資料庫紀錄 #${rec.id}`);
+      setTxt('month-kpi-waste', aggMoney(totalW, days)); setTxt('month-kpi-sub', aggAvg() ? `${days} 天合計 $${totalW.toLocaleString()}` : `共 ${days} 天數據`); setTxt('month-kpi-avg', `平均每日報廢 $${(days ? Math.round(totalW / days) : totalW).toLocaleString()}`);
+      setTxt('top-item-title', `第一大耗損品群：${top.name}`); setTxt('top-item-val', aggMoney(top.value, days)); setTxt('top-item-pct', `佔比 ${topP}%`); setTxt('top-item-desc', `來自資料庫紀錄 #${rec.id}`);
       setTxt('stat-card-val', '$' + minD.value.toLocaleString()); setTxt('stat-card-badge', `${minD.day} 最低`); setTxt('stat-card-desc', `最高單日為 ${maxD.day} ($${maxD.value.toLocaleString()})`);
-      setTxt('category-bar-title', `${rec.storeName} 各鮮食品群廢棄金額排行 (元)`); setTxt('bar-total-badge', `${rec.items.length}品群合計: $${totalW.toLocaleString()}`);
+      setTxt('category-bar-title', `${rec.storeName} 各鮮食品群廢棄金額排行（元，${aggWord()}）`); setTxt('bar-total-badge', `${rec.items.length}品群${aggWord()}: ${aggMoney(totalW, days)}`);
       setTxt('daily-chart-badge', `實測 ${days} 天`); setTxt('daily-chart-desc', `${rec.period}（合計 $${totalW.toLocaleString()}）｜橘色為前三大廢棄日`);
-        { const v = rec.items.map(i => i.value); upsertChart('monthCategoryBar', 'bar', { labels: rec.items.map(i => i.name), datasets: [{ label: '廢棄金額 (元)', data: v, backgroundColor: hlColors(v, '#fb7185') }] }, { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }); }
+        { const v = rec.items.map(i => Math.round(aggV(i.value, days))); upsertChart('monthCategoryBar', 'bar', { labels: rec.items.map(i => i.name), datasets: [{ label: `廢棄金額（元，${aggWord()}）`, data: v, backgroundColor: hlColors(v, '#fb7185') }] }, { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }); }
       { const v = rec.dailyRecords.map(d => d.value); upsertChart('monthDailyChart', 'bar', { labels: rec.dailyRecords.map(d => d.day), datasets: [{ type: 'bar', label: `${rec.storeName} 當日廢棄 (元)`, data: v, backgroundColor: hlColors(v, '#fb7185') }] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }); } renderWasteExtras(rec);
     }
 
@@ -2244,7 +2295,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('ds-kpi-avg', `$${avg.toLocaleString()}`); setTxt('ds-kpi-avg-desc', `共 ${series.length} 筆明細均值（已防翻倍）`);
       setTxt('ds-kpi-total', `$${total.toLocaleString()}`); setTxt('ds-kpi-total-desc', `來自資料庫紀錄 #${rec.id}`);
       setTxt('ds-kpi-peak', `$${peak.value.toLocaleString()}`); setTxt('ds-kpi-peak-desc', `${peak.name}（最低：${low.name} $${low.value.toLocaleString()}）`);
-      if (wRec && avg > 0) { const avgW = wRec.totalValue / Math.max(wRec.dailyRecords.length, 1); setTxt('ds-kpi-waste-ratio', `${((avgW / avg) * 100).toFixed(2)}%`); setTxt('ds-kpi-waste-ratio-desc', `日均廢棄 $${Math.round(avgW).toLocaleString()} ÷ 平均日商 $${avg.toLocaleString()}`); }
+      if (wRec && avg > 0) { const wO = overlapTotal(wRec, rec), sO = overlapTotal(rec, wRec), oD = overlapDays(rec, wRec); setTxt('ds-kpi-waste-ratio', sO > 0 ? `${((wO / sO) * 100).toFixed(2)}%` : '--'); setTxt('ds-kpi-waste-ratio-desc', `加權：同期間 ${oD || '--'} 天 廢棄 $${Math.round(wO).toLocaleString()} ÷ 日商 $${Math.round(sO).toLocaleString()}`); }
       else { setTxt('ds-kpi-waste-ratio', '--'); setTxt('ds-kpi-waste-ratio-desc', '尚未匯入「廢棄」表格'); }
       setTxt('ds-trend-desc', `${rec.period}（平均日商 $${avg.toLocaleString()}）｜深橘色為前三高`);
       { const v = series.map(s => s.value); upsertChart('dailySalesTrendChart', 'bar', { labels: series.map(s => s.name), datasets: [{ type: 'bar', label: '日商金額 (元)', data: v, backgroundColor: hlColors(v, '#fcd34d', '#ea580c') }] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }); }
@@ -2289,13 +2340,15 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const cell = (v) => { const a = max > 0 ? v / max : 0; return `<td style="padding:4px 6px;text-align:center;${mono};background:${v > 0 ? `rgba(${rgb},${(0.08 + a * 0.82).toFixed(3)})` : 'transparent'};color:${a > 0.55 ? '#fff' : (v > 0 ? dark : '#cbd5e1')}">${v === 0 ? '·' : hrFmt(v)}</td>`; };
       let h = `<table class="hr-heat"><thead><tr><th class="hr-sticky" style="background:#f8fafc;padding:6px 12px;text-align:left;color:#475569">${corner}</th>${colLabels.map(x => `<th style="background:#f8fafc;padding:6px;color:#64748b">${escapeHtml(x)}</th>`).join('')}<th style="background:#f1f5f9;padding:6px 10px;color:#334155">合計</th></tr></thead><tbody>`;
       matrix.forEach((r, i) => { h += `<tr><td class="hr-sticky" style="background:#fff;padding:4px 12px;text-align:left;font-weight:600;color:#334155">${escapeHtml(rowLabels[i])}</td>${colLabels.map((_, c) => cell(r[c] || 0)).join('')}<td style="padding:4px 10px;text-align:center;font-weight:700;background:#f8fafc;color:#1e293b;${mono}">${hrFmt(rowTot[i])}</td></tr>`; });
-      return h + `<tr><td class="hr-sticky" style="background:#f1f5f9;padding:6px 12px;text-align:left;font-weight:700;color:#334155">合計</td>${colTot.map(v => `<td style="padding:6px;text-align:center;font-weight:700;background:#f1f5f9;color:#1e293b;${mono}">${hrFmt(v)}</td>`).join('')}<td style="padding:6px 10px;text-align:center;font-weight:700;background:#e2e8f0;color:#0f172a;${mono}">${hrFmt(rowTot.reduce((a, b) => a + b, 0))}</td></tr></tbody></table>`;
+      const nR = Math.max(1, matrix.length), bt = (v) => aggAvg() ? aggR(v / nR) : v;
+      return h + `<tr><td class="hr-sticky" style="background:#f1f5f9;padding:6px 12px;text-align:left;font-weight:700;color:#334155">${aggAvg() ? `日平均（${nR} 天）` : '合計'}</td>${colTot.map(v => `<td style="padding:6px;text-align:center;font-weight:700;background:#f1f5f9;color:#1e293b;${mono}">${hrFmt(bt(v))}</td>`).join('')}<td style="padding:6px 10px;text-align:center;font-weight:700;background:#e2e8f0;color:#0f172a;${mono}">${hrFmt(bt(rowTot.reduce((a, b) => a + b, 0)))}</td></tr></tbody></table>`;
     }
     function renderTrafficExtras(rec) {
       const w = rec?.trafficWide, hrs = Array.from({ length: 24 }, (_, h) => pad2(h)), hour = new Array(24).fill(0);
       if (w) w.cust.forEach(r => r.forEach((v, h) => { hour[h] += v; }));
-      setTxt('tr-hours-desc', w ? `${rec.period}｜橘色為前三大尖峰時段` : '尚無逐日 × 時段來客資料（需「每日 × 24 時段」格式的來客表）');
-      upsertChart('trafficHoursChart', 'bar', { labels: w ? hrs : [], datasets: w ? [{ type: 'bar', label: '累計來客數', data: hour, backgroundColor: hlColors(hour, '#67e8f9') }] : [] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } });
+      setTxt('tr-hours-desc', w ? `${rec.period}｜${aggWord()}（${w.dates.length} 天）｜橘色為前三大尖峰時段` : '尚無逐日 × 時段來客資料（需「每日 × 24 時段」格式的來客表）');
+      const nDw = w ? Math.max(1, w.dates.length) : 1, hourV = hour.map(v => aggR(aggV(v, nDw)));
+      upsertChart('trafficHoursChart', 'bar', { labels: w ? hrs : [], datasets: w ? [{ type: 'bar', label: `來客數（${aggWord()}）`, data: hourV, backgroundColor: hlColors(hour, '#67e8f9') }] : [] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } });
       renderRankList('tr-peak-hours', hour.map((v, h) => ({ n: `${hrs[h]} 時`, v })), hour.reduce((a, b) => a + b, 0), '#0891b2');
       const hm = $('tr-heat'); if (hm) hm.innerHTML = w ? matrixHeat(w.dates, hrs, w.cust, '日期 \\ 時段', '8,145,178', '#155e75') : '<p class="py-8 px-6 text-center text-xs text-slate-400">尚未匯入逐日 × 時段來客表</p>';
     }
@@ -2334,7 +2387,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const cell = (v) => { const a = max > 0 ? v / max : 0, bg = v > 0 ? `rgba(124,58,237,${(0.08 + a * 0.82).toFixed(3)})` : 'transparent', col = a > 0.55 ? '#fff' : (v > 0 ? '#4c1d95' : '#cbd5e1'); return `<td style="padding:4px 6px;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;background:${bg};color:${col}">${v === 0 ? '·' : hrFmt(v)}</td>`; };
       let h = `<table class="hr-heat"><thead><tr><th class="hr-sticky" style="background:#f8fafc;padding:6px 12px;text-align:left;color:#475569">${opts.corner || ''}</th>${hours.map(x => `<th style="background:#f8fafc;padding:6px;color:#64748b">${pad2(x)}</th>`).join('')}<th style="background:#f1f5f9;padding:6px 10px;color:#334155">合計</th></tr></thead><tbody>`;
       matrix.forEach((r, i) => { h += `<tr${opts.rowClick ? ` class="hr-row-link" onclick="${opts.rowClick(i)}"` : ''}><td class="hr-sticky" style="background:#fff;padding:4px 12px;text-align:left;font-weight:600;color:#334155">${escapeHtml(rowLabels[i])}${opts.rowSub ? opts.rowSub(i) : ''}</td>${hours.map(x => cell(r[x] || 0)).join('')}<td style="padding:4px 10px;text-align:center;font-weight:700;background:#f8fafc;color:#1e293b;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(rowTot[i])}</td></tr>`; });
-      h += `<tr><td class="hr-sticky" style="background:#f1f5f9;padding:6px 12px;text-align:left;font-weight:700;color:#334155">時段合計</td>${colTot.map(v => `<td style="padding:6px;text-align:center;font-weight:700;background:#f1f5f9;color:#1e293b;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(v)}</td>`).join('')}<td style="padding:6px 10px;text-align:center;font-weight:700;background:#e2e8f0;color:#0f172a;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(rowTot.reduce((a, b) => a + b, 0))}</td></tr></tbody></table>`;
+      const nR = Math.max(1, matrix.length), bt = (v) => aggAvg() ? aggR(v / nR) : v;
+      h += `<tr><td class="hr-sticky" style="background:#f1f5f9;padding:6px 12px;text-align:left;font-weight:700;color:#334155">${aggAvg() ? `時段日平均（${nR} 天）` : '時段合計'}</td>${colTot.map(v => `<td style="padding:6px;text-align:center;font-weight:700;background:#f1f5f9;color:#1e293b;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(bt(v))}</td>`).join('')}<td style="padding:6px 10px;text-align:center;font-weight:700;background:#e2e8f0;color:#0f172a;font-family:ui-monospace,Menlo,Consolas,monospace">${hrFmt(bt(rowTot.reduce((a, b) => a + b, 0)))}</td></tr></tbody></table>`;
       return h;
     }
     function hourlyRawTable(g) {
@@ -2356,21 +2410,21 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const total = gs.reduce((s, g) => s + g.total, 0), days = rec?.dailyRecords?.length || 0, pk = Math.max(...allHour, 0) > 0 ? allHour.indexOf(Math.max(...allHour)) : -1;
       setTxt('hourly-ov-title', gs.length ? `${rec.storeName} - ${rec.sidebarTag ? rec.sidebarTag + ' ' : ''}${SECTION_NAME.hourly}` : SECTION_NAME.hourly);
       setTxt('hourly-ov-sub', gs.length ? `來源檔案：${rec.fileName} ｜ 日期格式：${rec.dateFormat} ｜ ${rec.period}` : '尚未匯入「銷售時段」報表');
-      setTxt('hrov-total', hrFmt(total)); setTxt('hrov-total-desc', gs.length ? `${gs.length} 個分組合計 ｜ ${days} 天` : '尚無數據');
+      setTxt('hrov-total', aggNum(total, days || 1)); setTxt('hrov-total-desc', gs.length ? `${gs.length} 個分組｜${aggTag(days || 1)}` : '尚無數據');
       setTxt('hrov-groups', `${gs.length} 組`); setTxt('hrov-groups-desc', gs.length ? gs.slice(0, 4).map(g => g.name).join('、') + (gs.length > 4 ? '…' : '') : '尚無數據');
-      setTxt('hrov-peak', pk >= 0 ? `${pad2(pk)} 時` : '--'); setTxt('hrov-peak-desc', pk >= 0 ? `全分組合計 ${hrFmt(allHour[pk])}（佔 ${((allHour[pk] / total) * 100).toFixed(1)}%）` : '尚無數據');
+      setTxt('hrov-peak', pk >= 0 ? `${pad2(pk)} 時` : '--'); setTxt('hrov-peak-desc', pk >= 0 ? `全分組 ${aggNum(allHour[pk], days || 1)}（佔 ${((allHour[pk] / total) * 100).toFixed(1)}%）` : '尚無數據');
       const topG = gs.reduce((b, g) => (!b || g.total > b.total) ? g : b, null);
-      setTxt('hrov-top', topG && topG.total > 0 ? topG.name : '--'); setTxt('hrov-top-desc', topG && topG.total > 0 ? `${hrFmt(topG.total)}（佔 ${((topG.total / total) * 100).toFixed(1)}%）` : '尚無數據');
+      setTxt('hrov-top', topG && topG.total > 0 ? topG.name : '--'); setTxt('hrov-top-desc', topG && topG.total > 0 ? `${aggNum(topG.total, topG.dates.length || 1)}（佔 ${((topG.total / total) * 100).toFixed(1)}%）` : '尚無數據');
       const dayLabel = (l) => String(l).replace(/^0/, '').replace('/0', '/'), dayRecs = rec?.dailyRecords || [];
       setTxt('hrov-daily-desc', dayRecs.length ? `${rec.period}｜所有鮮食分組逐日加總` : '尚無銷售時段資料');
       upsertChart('hourlyDailyAllChart', 'bar', { labels: dayRecs.map(d => dayLabel(d.day)), datasets: dayRecs.length ? [{ label: '全鮮食合計銷量', data: dayRecs.map(d => d.value), backgroundColor: '#7c3aed' }] : [] }, opt);
       const top3 = new Set(hourlyTopHours(allHour, 3).map(x => x.h));
-      setTxt('hrov-hours-desc', gs.length ? `${rec.period}｜橘色為前三大尖峰時段（各時段為期間累計）` : '尚無銷售時段資料');
-      upsertChart('hourlyAllHoursChart', 'bar', { labels: hrs, datasets: gs.length ? [{ label: '全鮮食累計銷量', data: allHour.map(v => Math.round(v * 100) / 100), backgroundColor: allHour.map((_, h) => top3.has(h) ? '#f59e0b' : '#a78bfa') }] : [] }, opt);
+      setTxt('hrov-hours-desc', gs.length ? `${rec.period}｜橘色為前三大尖峰時段（各時段為${aggWord()}，${days} 天）` : '尚無銷售時段資料');
+      upsertChart('hourlyAllHoursChart', 'bar', { labels: hrs, datasets: gs.length ? [{ label: `全鮮食銷量（${aggWord()}）`, data: allHour.map(v => aggR(aggV(v, days || 1))), backgroundColor: allHour.map((_, h) => top3.has(h) ? '#f59e0b' : '#a78bfa') }] : [] }, opt);
       const pr = $('hrov-peak-rank');
       if (pr) { const t5 = hourlyTopHours(allHour, 5), mx = t5[0]?.v || 1; pr.innerHTML = t5.length ? t5.map((x, i) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.92rem"><span style="font-weight:700;color:#1e293b;white-space:nowrap">${i + 1}. ${pad2(x.h)} 時</span><span style="color:#475569;text-align:right">${hrFmt(x.v)}（${total > 0 ? ((x.v / total) * 100).toFixed(1) : '0.0'}%）｜日均 ${days ? hrFmt(x.v / days) : '--'}</span></div><div style="height:8px;background:#f1f5f9;border-radius:4px;margin-top:4px"><div style="height:8px;width:${(x.v / mx * 100).toFixed(1)}%;background:${i < 3 ? '#f59e0b' : '#a78bfa'};border-radius:4px"></div></div></div>`).join('') : '<p style="font-size:.92rem;color:#94a3b8">尚無數據</p>'; }
       const pal = ['#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd', '#6d28d9', '#5b21b6', '#4c1d95', '#ddd6fe'];
-      upsertChart('hourlyGroupRankChart', 'bar', { labels: gs.map(g => g.name), datasets: gs.length ? [{ label: '累計銷量', data: gs.map(g => g.total), backgroundColor: gs.map((_, i) => pal[i % pal.length]) }] : [] }, opt);
+      upsertChart('hourlyGroupRankChart', 'bar', { labels: gs.map(g => g.name), datasets: gs.length ? [{ label: `銷量（${aggWord()}）`, data: gs.map(g => aggR(aggV(g.total, g.dates.length || 1))), backgroundColor: gs.map((_, i) => pal[i % pal.length]) }] : [] }, opt);
       const raw = $('hourly-ov-raw');
       if (raw) raw.innerHTML = gs.length ? gs.map((g, i) => `<details open style="border-top:1px solid #f1f5f9"><summary style="cursor:pointer;padding:12px 24px;font-weight:700;color:#1e293b;display:flex;align-items:center;gap:8px"><span>${escapeHtml(g.name)}</span><span style="font-weight:400;font-size:.86rem;color:#94a3b8">${g.dates.length} 天 × 24 時段</span><button onclick="event.preventDefault();event.stopPropagation();openHourlyGroup(${i})" style="margin-left:auto;font-size:.86rem;font-weight:600;color:#6d28d9;border:1px solid #c4b5fd;border-radius:6px;padding:3px 10px;background:#fff">分析圖表 →</button></summary><div style="overflow-x:auto;padding:0 24px 16px">${hourlyRawTable(g)}</div></details>`).join('') : '<p class="py-8 px-6 text-center text-xs text-slate-400">尚未匯入「銷售時段」報表</p>';
       wxEnsure(gs);
@@ -2389,10 +2443,10 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('hrd-title', `${g.name} ${SECTION_NAME.hourly}明細`); setTxt('hrd-sub', `來源檔案：${rec.fileName} ｜ ${g.dates[0].label} ~ ${g.dates[n - 1].label}（共 ${n} 天 × 24 時段）`);
       setTxt('hrd-total', hrFmt(g.total)); setTxt('hrd-total-desc', `佔全分組 ${total > 0 ? ((g.total / total) * 100).toFixed(1) : '0.0'}%`);
       setTxt('hrd-avg', n ? hrFmt(g.total / n) : '0'); setTxt('hrd-avg-desc', `${n} 天均值`);
-      setTxt('hrd-peak', pkH >= 0 ? `${pad2(pkH)} 時` : '--'); setTxt('hrd-peak-desc', pkH >= 0 ? `期間累計 ${hrFmt(maxH)}（佔 ${((maxH / g.total) * 100).toFixed(1)}%）` : '尚無數據');
+      setTxt('hrd-peak', pkH >= 0 ? `${pad2(pkH)} 時` : '--'); setTxt('hrd-peak-desc', pkH >= 0 ? `${aggWord()} ${aggNum(maxH, n || 1)}（佔 ${((maxH / g.total) * 100).toFixed(1)}%）` : '尚無數據');
       setTxt('hrd-peakday', pkD >= 0 ? g.dates[pkD].label : '--'); setTxt('hrd-peakday-desc', pkD >= 0 ? `當日共 ${hrFmt(maxD)}` : '尚無數據');
-      setTxt('hrd-top3', t3.length ? `前三熱門時段：${t3.map(x => `${pad2(x.h)} 時（${hrFmt(x.v)}）`).join('、')}` : '尚無銷量');
-      upsertChart('hourlyDetailHoursChart', 'bar', { labels: hrs, datasets: [{ label: '累計銷量', data: g.hourTotals, backgroundColor: '#7c3aed' }] }, opt);
+      setTxt('hrd-top3', t3.length ? `前三熱門時段（${aggWord()}）：${t3.map(x => `${pad2(x.h)} 時（${aggNum(x.v, n || 1)}）`).join('、')}` : '尚無銷量');
+      upsertChart('hourlyDetailHoursChart', 'bar', { labels: hrs, datasets: [{ label: `銷量（${aggWord()}）`, data: g.hourTotals.map(v => aggR(aggV(v, n || 1))), backgroundColor: '#7c3aed' }] }, opt);
       upsertChart('hourlyDetailDailyChart', 'line', { labels: g.dates.map(d => d.key), datasets: [{ label: '每日銷量', data: g.dayTotals, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.12)', borderWidth: 2.5, fill: true }] }, opt);
       const hd = $('hrd-heat'); if (hd) hd.innerHTML = hourlyHeatTable(g.dates.map(d => d.label), g.matrix, { corner: '日期 \\ 時段', rowSub: (i) => wxCell(g.dates[i]) });
     }
@@ -2401,10 +2455,10 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const sRec = dbState.sales, saRec = dbState['sales-analysis'], wRec = dbState.waste, act = sRec || saRec, info = resolveRecordDateTag(act);
       setTxt('sales-header-title', act ? `${act.storeName} - ${info.tag ? info.tag + ' ' : ''}${SECTION_NAME.sales}` : `本店${SECTION_NAME.sales}`);
       setTxt('sales-header-sub', act ? `銷售表：${sRec ? sRec.fileName : '未匯入'} ｜ 銷售分析表：${saRec ? saRec.fileName : '未匯入'} ｜ 格式：${info.format}` : '尚未匯入「銷售」或「銷售分析」報表');
-      setTxt('sales-kpi-total', sRec ? `$${sRec.totalValue.toLocaleString()}` : '$0'); setTxt('sales-kpi-total-desc', sRec ? sRec.period : '尚無「銷售」報表');
-      setTxt('sales-analysis-kpi-total', saRec ? `$${saRec.totalValue.toLocaleString()}` : '$0'); setTxt('sales-analysis-kpi-desc', saRec ? `${saRec.items.length} 項品群結構` : '尚無「銷售分析」報表');
+      setTxt('sales-kpi-total', sRec ? aggMoney(sRec.totalValue, recDays(sRec)) : '$0'); setTxt('sales-kpi-total-desc', sRec ? `${aggTag(recDays(sRec))}｜${sRec.period}` : '尚無「銷售」報表');
+      setTxt('sales-analysis-kpi-total', saRec ? aggMoney(saRec.totalValue, recDays(saRec)) : '$0'); setTxt('sales-analysis-kpi-desc', saRec ? `${saRec.items.length} 項品群結構` : '尚無「銷售分析」報表');
       const topSrc = saRec || sRec;
-      if (topSrc?.items.length) { const top = topSrc.items[0], pct = topSrc.totalValue > 0 ? ((top.value / topSrc.totalValue) * 100).toFixed(1) : '0.0'; setTxt('sales-kpi-top', top.name); setTxt('sales-kpi-top-desc', `$${top.value.toLocaleString()} (佔 ${pct}%)`); }
+      if (topSrc?.items.length) { const top = topSrc.items[0], pct = topSrc.totalValue > 0 ? ((top.value / topSrc.totalValue) * 100).toFixed(1) : '0.0'; setTxt('sales-kpi-top', top.name); setTxt('sales-kpi-top-desc', `${aggMoney(top.value, recDays(topSrc))}（佔 ${pct}%）`); }
       else { setTxt('sales-kpi-top', '--'); setTxt('sales-kpi-top-desc', '尚無數據'); }
       const baseRec = sRec || saRec, baseS = baseRec ? overlapTotal(baseRec, wRec) : 0, ovD = overlapDays(baseRec, wRec);
       if (baseS > 0 && wRec?.totalValue > 0) { const r = (baseS / wRec.totalValue).toFixed(1); setTxt('sales-kpi-ratio', `${r} 倍`); setTxt('sales-kpi-ratio-desc', `同期間 ${ovD || '--'} 天：每賣 ${r} 元損耗 1 元`); }
@@ -2436,15 +2490,15 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('cross-kpi-ticket-desc', (sv > 0 && tv > 0) ? (tDays ? `同期間 ${tDays} 天：銷售 $${sv.toLocaleString()} ÷ 來客 ${tv.toLocaleString()} 人次` : `銷售 $${sv.toLocaleString()} ÷ 來客 ${tv.toLocaleString()} 人次（無逐日資料，未對齊期間）`) : '需有銷售/日商表與來客表');
       if (!wRec) {
         setTxt('cross-kpi-net', '--'); setTxt('cross-kpi-net-desc', '尚未匯入「廢棄」表格');
-        setTxt('cross-kpi-wasterate-title', '鮮食平均廢棄率 (廢棄/進貨)'); setTxt('cross-kpi-wasterate', '--'); setTxt('cross-kpi-wasterate-desc', '匯入「進銷廢月報」後計算');
+        setTxt('cross-kpi-wasterate-title', '鮮食廢棄率（加權：Σ廢棄÷Σ進貨）'); setTxt('cross-kpi-wasterate', '--'); setTxt('cross-kpi-wasterate-desc', '匯入「進銷廢月報」後計算');
         setTxt('cross-matrix-desc', '匯入「銷售分析」與「廢棄」表後自動對照（目前不產生廢棄數據）');
         upsertChart('crossMatrixChart', 'bar', { labels: [], datasets: [] }, { responsive: true, maintainAspectRatio: false });
       } else {
         const wv = wRec.totalValue;
-        const svo = overlapTotal(sRec, wRec); setTxt('cross-kpi-net', `$${(svo - wv).toLocaleString()}`); setTxt('cross-kpi-net-desc', sRec ? '同期間 銷售/日商表 - 廢棄表' : '僅有廢棄表（缺銷售表）');
+        const svo = overlapTotal(sRec, wRec), nD = overlapDays(sRec, wRec) || recDays(wRec); setTxt('cross-kpi-net', aggMoney(svo - overlapTotal(wRec, sRec), nD)); setTxt('cross-kpi-net-desc', sRec ? `同期間 ${nD} 天 銷售/日商 − 廢棄｜${aggTag(nD)}` : '僅有廢棄表（缺銷售表）');
         const ioC = [dbState['sales-analysis'], dbState.sales].find(r => r?.inout?.stock > 0);
-        if (ioC) { const q = ioC.inout; setTxt('cross-kpi-wasterate-title', '鮮食平均廢棄率 (廢棄/進貨)'); setTxt('cross-kpi-wasterate', `${((q.waste / q.stock) * 100).toFixed(2)}%`); setTxt('cross-kpi-wasterate-desc', `進銷廢表：廢棄 $${q.waste.toLocaleString()} ÷ 進貨 $${q.stock.toLocaleString()}`); }
-        else { setTxt('cross-kpi-wasterate-title', '鮮食平均廢棄率 (廢棄/銷售，估算)'); setTxt('cross-kpi-wasterate', svo > 0 ? `${((wv / svo) * 100).toFixed(2)}%` : '--'); setTxt('cross-kpi-wasterate-desc', svo > 0 ? '未匯入進銷廢表，暫以廢棄總額 ÷ 同期間銷售總額估算' : '缺銷售/日商表'); }
+        if (ioC) { const q = ioC.inout; setTxt('cross-kpi-wasterate-title', '鮮食廢棄率（加權：Σ廢棄÷Σ進貨）'); setTxt('cross-kpi-wasterate', `${((q.waste / q.stock) * 100).toFixed(2)}%`); setTxt('cross-kpi-wasterate-desc', `進銷廢表：廢棄 $${q.waste.toLocaleString()} ÷ 進貨 $${q.stock.toLocaleString()}`); }
+        else { setTxt('cross-kpi-wasterate-title', '鮮食廢棄率（加權：Σ廢棄÷Σ銷售，估算）'); setTxt('cross-kpi-wasterate', svo > 0 ? `${((wv / svo) * 100).toFixed(2)}%` : '--'); setTxt('cross-kpi-wasterate-desc', svo > 0 ? '未匯入進銷廢表，暫以廢棄總額 ÷ 同期間銷售總額估算' : '缺銷售/日商表'); }
         if (saRec) {
           // 品群對照：名稱模糊比對（含編號）、銷售取同期間、全部品群列出（不再只取前 8 個）
           const sTot = overlapTotal(saRec, wRec), rows = [], used = new Set();
@@ -2468,7 +2522,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const sd = Object.keys(fm).filter(k => dm[k] > 0 && fm[k] >= 0), pct = sd.map(k => Number(((fm[k] / dm[k]) * 100).toFixed(2)));
       if (sd.length) {
         const sf = sd.reduce((a, k) => a + fm[k], 0), sdd = sd.reduce((a, k) => a + dm[k], 0), wavg = (sf / sdd) * 100, mean = pct.reduce((a, b) => a + b, 0) / pct.length, mx = pct.indexOf(Math.max(...pct)), mn = pct.indexOf(Math.min(...pct));
-        setTxt('cs-avg', wavg.toFixed(2) + '%'); setTxt('cs-avg-desc', `同期間 ${sd.length} 天：鮮食 $${sf.toLocaleString()} ÷ 日商 $${sdd.toLocaleString()}`); setTxt('cs-mean', mean.toFixed(2) + '%');
+        setTxt('cs-avg', wavg.toFixed(2) + '%'); setTxt('cs-avg-desc', `同期間 ${sd.length} 天：鮮食 $${sf.toLocaleString()} ÷ 日商 $${sdd.toLocaleString()}`); setTxt('cs-mean', `${Math.min(...pct).toFixed(2)}% ～ ${Math.max(...pct).toFixed(2)}%`);
         setTxt('cs-max', `${sd[mx]}（${pct[mx]}%）`); setTxt('cs-min', `${sd[mn]}（${pct[mn]}%）`);
         setTxt('cs-desc', `${sd[0]} ~ ${sd[sd.length - 1]}（共 ${sd.length} 天）｜虛線為期間加權平均 ${wavg.toFixed(2)}%｜日商來源：${dRec.derivedFromTraffic ? '來客表銷售金額加總' : '日商表'}`);
         upsertChart('crossShareChart', 'line', { labels: sd, datasets: [{ type: 'line', label: '鮮食佔日商 (%)', data: pct, borderColor: '#ea580c', backgroundColor: 'rgba(234,88,12,0.10)', fill: true, borderWidth: 2.5 }, { type: 'line', label: `平均 ${wavg.toFixed(2)}%`, data: sd.map(() => Number(wavg.toFixed(2))), borderColor: '#64748b', borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, fill: false }] }, { responsive: true, maintainAspectRatio: false });
@@ -2826,7 +2880,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const cols = ['填答者', '場次', '序號', '時間', '經過秒數', '模式', '類型', '頁面', '對象', '修改前／原值', '選擇／數值', '系統建議', '與系統一致'];
       const rows = qLog.map((e, n) => [rid, qMeta.sid, n + 1, new Date(e.t).toLocaleString('zh-TW', { hour12: false }), Math.round((new Date(e.t).getTime() - t0) / 1000), e.mode, e.type, e.page, maskText(e.target), maskText(e.before), maskText(e.after), e.sys, e.sys ? (e.after === e.sys ? 1 : 0) : '']);
       const now = new Date();
-      rows.unshift([rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '受訪者身分', '', '', '', qMeta.role || '', '', ''], [rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '獎勵聯絡電話', '', '', '', qMeta.phone || '', '', '']);
+      rows.unshift([rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '數字顯示方式', '', '', '', aggWord(), '', ''], [rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '受訪者身分', '', '', '', qMeta.role || '', '', ''], [rid, qMeta.sid, 0, now.toLocaleString('zh-TW', { hour12: false }), '', '', '獎勵聯絡電話', '', '', '', qMeta.phone || '', '', '']);
       const base = rows.length;
       over.forEach((i, n) => { const qa = qaGet(i); [['最終病因判定', qa.cause, qa.sys.cause], ['最終改善建議一', qa.act1, qa.sys.act1], ['最終改善建議二', qa.act2, qa.sys.act2]].forEach(([ty, v, sv], m) => rows.push([rid, qMeta.sid, base + n * 3 + m + 1, now.toLocaleString('zh-TW', { hour12: false }), Math.round((now - t0) / 1000), '', ty, '智能診斷卡', maskText(i.name), `報廢率 ${i.rate.toFixed(1)}%／警戒 ${i.th.toFixed(1)}%`, v, sv, v === sv ? 1 : 0])); if (qa.note) rows.push([rid, qMeta.sid, '', now.toLocaleString('zh-TW', { hour12: false }), '', '', '最終補充說明', '智能診斷卡', maskText(i.name), '', maskText(qa.note), '', '']); });
       const csv = '﻿' + cols.join(',') + '\n' + rows.map(r => r.map(qCsvCell).join(',')).join('\n');
@@ -2840,7 +2894,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       ['您的角色與情境', '請想像您是這家店的輔導擔當。11 月有 5 個鮮食品群報廢率偏高，系統已經各寫好一張診斷卡，請您逐一檢查。'],
       ['您要做的 3 件事', '看數據 → 判斷病因 → 選改善建議，最後匯出交回。同意系統就不用改；不同意就改成您的判斷，沒有標準答案。'],
       ['第 1 步：確認資料已載入', '用研究者傳給您的問卷連結打開，資料會自動載入；若跳出「請輸入問卷代碼」，輸入訊息裡的 12 碼代碼即可。'],
-      ['第 2 步：先看看數據', '從左側選單點各頁看圖表。電腦把滑鼠停在點上、手機用手指點一下，就會顯示當天金額。您看了哪些數據也是研究的一部分。'],
+      ['第 2 步：先看看數據', '從左側選單點各頁看圖表；滑鼠停在點上（手機用手指點）會顯示金額。左上角可切換「日平均／期間合計」，預設日平均；廢棄率一律為整段期間加權。總覽頁下方另有「平日 vs 假日」比較。'],
       ['第 3 步：到「智能診斷卡」', '點左側「💡 智能診斷卡」，往下找到「超標品群深入診斷清單」，5 個超標品群都請判斷一次。'],
       ['看懂一張診斷卡', '❶～❹ 是系統的推理（報廢多高、是暫時還是持續、內部或外部原因、找到哪些證據）；❺ 病因、❻ 建議是請您評審的下拉選單。'],
       ['第 4 步：判斷病因（❺）', '您覺得報廢偏高真正的原因是什麼？同意系統建議就不用改；不同意就從下拉選單選您的判斷，改過會變黃色。'],
@@ -3060,7 +3114,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     function dxCard(i, k) {
       const side = dxSide(i), tag = dxTags[i.name] || '正常營運', cat = DX_CAT[i.dx.code] || {}, sv = dxSave(i);
-      const head = `<div class="flex items-start justify-between flex-wrap gap-2"><div><p class="text-sm font-bold text-slate-800">🚨 ${escapeHtml(i.name)}</p><p class="text-xs text-slate-500">廢棄 $${i.waste.toLocaleString()} ｜ ${i.basis === 'rate' ? '報廢率' : '佔比'} <span class="font-bold text-rose-600">${i.rate.toFixed(1)}%</span>（警戒 ${i.th.toFixed(1)}%，超標 +${i.overPct.toFixed(1)}%）</p></div><div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end">${dxChip(side.t, side.c)}${dxChip(i.dx.term, dxTermC(i.dx.term))}${dxChip(i.dx.code, 'background:#fff;color:#1e293b;border-color:#cbd5e1')}</div></div>`;
+      const head = `<div class="flex items-start justify-between flex-wrap gap-2"><div><p class="text-sm font-bold text-slate-800">🚨 ${escapeHtml(i.name)}</p><p class="text-xs text-slate-500">廢棄 ${aggMoney(i.waste, recDays(dbState.waste))} ｜ ${i.basis === 'rate' ? '報廢率（加權）' : '佔比'} <span class="font-bold text-rose-600">${i.rate.toFixed(1)}%</span>（警戒 ${i.th.toFixed(1)}%，超標 +${i.overPct.toFixed(1)}%）</p></div><div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end">${dxChip(side.t, side.c)}${dxChip(i.dx.term, dxTermC(i.dx.term))}${dxChip(i.dx.code, 'background:#fff;color:#1e293b;border-color:#cbd5e1')}</div></div>`;
       if (dxView === 'summary') {
         const qa = qaGet(i), a = QA_ACTS[qa.act1];
         return `<div class="p-4 dx-card-sum">${head}<p style="font-size:.92rem;color:#334155;margin-top:6px;line-height:1.55"><b>病因：</b>${qa.cause} ${escapeHtml(QA_SHORT[qa.cause] || '')}${qa.cause !== i.dx.code ? ' <span style="color:#b45309">（已修改，系統：' + i.dx.code + '）</span>' : ''}</p><p style="font-size:.92rem;color:#334155;line-height:1.55"><b>首要行動：</b>${a ? `${qa.act1} ${escapeHtml(a.text)}` : '—'}</p><p style="font-size:.86rem;color:#64748b;line-height:1.5"><b>關鍵證據：</b>${escapeHtml(i.dx.cause)}</p><p style="font-size:.86rem;color:#64748b;line-height:1.5"><b>預估挽回：</b>${sv == null ? '不列入試算（需先排除缺貨／干擾或去化問題）' : '$' + Math.round(sv).toLocaleString() + ' 元'}</p></div>`;

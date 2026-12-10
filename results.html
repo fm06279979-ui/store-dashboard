@@ -144,7 +144,7 @@ function render() {
     const dur = Math.max(0, ...s.rows.map(r => isFinite(r.sec) ? r.sec : 0));
     const pages = new Set(s.rows.filter(r => r['類型'] === '瀏覽頁面').map(r => r['對象']));
     const meta = (t) => { const m = s.rows.filter(r => r['類型'] === t).pop(); return m ? m['選擇／數值'] : ''; };
-    return { role: meta('受訪者身分'), phone: meta('獎勵聯絡電話'), rid: s.rid, sid: s.sid, start: (s.rows.find(r => r['類型'] === '開始填答') || s.rows[0] || {})['時間'] || '', dur, ops: s.rows.filter(r => !/^最終|^受訪者身分$|^獎勵聯絡電話$/.test(r['類型'])).length,
+    return { role: meta('受訪者身分'), phone: meta('獎勵聯絡電話'), rid: s.rid, sid: s.sid, start: (s.rows.find(r => r['類型'] === '開始填答') || s.rows[0] || {})['時間'] || '', dur, ops: s.rows.filter(r => !/^最終|^受訪者身分$|^獎勵聯絡電話$|^數字顯示方式$/.test(r['類型'])).length,
       pages: pages.size, views: s.rows.filter(r => r['類型'] === '查看數據').length, chg: s.rows.filter(r => /^修改/.test(r['類型'])).length,
       groups: c.length, cOk: c.filter(r => r['與系統一致'] === '1').length, aOk: a1.filter(r => r['與系統一致'] === '1').length, aN: a1.length };
   });
@@ -170,7 +170,7 @@ function render() {
   // 頁面
   const pg = {};
   ss.forEach(s => {
-    const ev = s.rows.filter(r => isFinite(r.sec) && !/^最終|^受訪者身分$|^獎勵聯絡電話$/.test(r['類型'])).sort((a, b) => a.sec - b.sec);
+    const ev = s.rows.filter(r => isFinite(r.sec) && !/^最終|^受訪者身分$|^獎勵聯絡電話$|^數字顯示方式$/.test(r['類型'])).sort((a, b) => a.sec - b.sec);
     let cur = null, since = 0; const seen = new Set();
     const close = (t) => { if (cur) { const p = pg[cur]; p.sec += Math.min(1800, Math.max(0, t - since)); } };
     ev.forEach(r => {
