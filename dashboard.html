@@ -526,6 +526,10 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           <div class="flex items-center gap-2 min-w-0"><span>🏷️</span><span class="truncate">友善食光銷售</span></div>
           <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0" style="background:#fef3c7;color:#b45309">折價</span>
         </button>
+        <button id="nav-items" onclick="switchPage('items')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 text-sm rounded-lg text-slate-600">
+          <div class="flex items-center gap-2 min-w-0"><span>📦</span><span class="truncate">品項進銷廢</span></div>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0" style="background:#e0f2fe;color:#0369a1">單品</span>
+        </button>
         <button id="nav-smart-diagnosis" onclick="switchPage('smart-diagnosis')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 text-sm rounded-lg text-slate-600">
           <div class="flex items-center gap-2 min-w-0"><span>💡</span><span class="truncate">智能診斷卡(測試)</span></div>
           <span class="text-[10px] bg-purple-100 text-purple-700 font-bold px-1.5 py-0.5 rounded shrink-0">AI</span>
@@ -904,11 +908,32 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="font-bold text-slate-800">③ 手動輸入折價金額（沒有發票管理報表時使用）</h3><button onclick="ffClear()" class="text-xs font-semibold border border-slate-200 rounded px-3 py-1.5 text-slate-600 no-print">清除全部</button></div>
             <p class="text-xs text-slate-400 mb-3">可只填「全店合計」，或逐一品群填寫（品群合計會自動加總取代全店合計）。資料來源：門市後台的友善食光折扣金額報表。</p>
             <div class="overflow-x-auto" id="ff-table"></div>
+            <div id="ff-unmatched" class="text-sm"></div>
           </div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <h3 class="font-bold text-slate-800 mb-3">④ 換算結果與帶入診斷</h3>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="ff-kpis"></div>
             <p class="text-sm mt-3" id="ff-apply-note"></p>
+          </div>
+        </main>
+      </div>
+      <div id="page-items" class="hidden flex-1 flex-col">
+        <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+          <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded" style="background:#e0f2fe;color:#0369a1">單品明細</span><h1 class="text-xl font-bold text-slate-800">品項進銷廢</h1></div><p class="text-xs text-slate-500 mt-0.5">店舖系統「商品進銷廢時序列」的單品金額；也用來把友善食光發票品名對應到品群</p></div>
+        </header>
+        <main class="p-6 space-y-5">
+          <div class="dev-only bg-white p-5 rounded-xl border border-sky-200 shadow-sm space-y-2">
+            <h3 class="font-bold text-slate-800">匯入品項進銷廢（開發者）</h3>
+            <p class="text-sm text-slate-600">欄位：品群、子分類、商品代號、商品名稱、11月進貨／銷售／廢棄、10月進貨／銷售／廢棄、備註。商品代號 3 碼（如 061）的列視為子分類小計。同一品群重新匯入會整批取代。</p>
+            <div class="flex flex-wrap gap-2"><label class="px-4 py-2 rounded-lg text-sm font-bold text-white cursor-pointer" style="background:#0284c7">📥 匯入品項表<input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="imImportFiles(this.files);this.value=''"></label><button onclick="imClear()" class="px-4 py-2 rounded-lg text-sm font-semibold border border-slate-300 text-slate-600 bg-white">清除品項資料</button></div>
+          </div>
+          <div id="im-status" class="text-sm"></div>
+          <div id="im-tabs" class="flex flex-wrap gap-2"></div>
+          <div id="im-check"></div>
+          <div id="im-subs" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold text-slate-800">單品明細（依廢棄金額排序）</h3><label class="text-sm text-slate-600 flex items-center gap-1.5" style="cursor:pointer"><input type="checkbox" id="im-zero" onchange="renderItems()">顯示 11 月沒有進貨的品項</label></div>
+            <div class="overflow-x-auto" id="im-table"></div>
           </div>
         </main>
       </div>
@@ -2144,7 +2169,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function setAggMode(m) {
       if (m === aggMode) return; const old = aggMode; aggMode = m; try { localStorage.setItem(AGG_KEY, m); } catch {}
       if (typeof qlog === 'function') qlog('切換統計口徑', '', old === 'avg' ? '日平均' : '期間合計', m === 'avg' ? '日平均' : '期間合計');
-      aggRefreshLabels(); try { syncAllUIWithDatabase(); } catch {}
+      aggRefreshLabels(); try { syncAllUIWithDatabase(); } catch {} try { renderItems(); renderFriendly(); } catch {}
       showToast(`已切換為「${aggWord()}」`, aggAvg() ? '金額、數量、來客都換算成每天平均；比率不受影響' : '金額、數量、來客顯示整段期間的合計；比率不受影響');
     }
     window.addEventListener('DOMContentLoaded', aggRefreshLabels);
@@ -2967,7 +2992,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       if (!devOn()) { devNeed(); return; }
       if (!dbState.allRecords.length) { showToast('目前沒有資料', '請先匯入報表再匯出問卷資料包', true); return; }
       const recs = dbState.allRecords.map(r => { const { id, ...rest } = r; return { ...rest, __active: dbState.activeIds[r.category] === r.id }; });
-      const pack = { kind: 'store-dashboard-survey-pack', v: 1, created: new Date().toISOString(), records: recs, alert: { pct: alertThresholdPct, ov: alertOverrides }, storeCond, dxTags, dxDisc, friendly: ffData };
+      const pack = { kind: 'store-dashboard-survey-pack', v: 1, created: new Date().toISOString(), records: recs, alert: { pct: alertThresholdPct, ov: alertOverrides }, storeCond, dxTags, dxDisc, friendly: ffData, items: imData };
       const stamp = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' })); a.download = `問卷資料包_${stamp}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       showToast('已匯出問卷資料包', `${recs.length} 份報表與目前的門檻、店鋪條件；傳給受訪者，在看板左下角「載入問卷資料包」即可`, false, 7000);
@@ -3038,7 +3063,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         saveActiveIdsToStorage();
         if (pack.alert) { alertThresholdPct = +pack.alert.pct || alertThresholdPct; alertOverrides = pack.alert.ov || {}; alSave(); }
         if (pack.storeCond && pack.storeCond.basic) { storeCond = pack.storeCond; if (!storeCond.loc) storeCond.loc = { city: '', dist: '', lat: '', lon: '' }; scSave(); try { renderStoreCond(); } catch {} }
-        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc; if (pack.friendly) { ffData = { rate: +pack.friendly.rate || 30, total: pack.friendly.total ?? null, groups: pack.friendly.groups || {} }; ffSave(); ffApplyToDx(); }
+        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc; if (pack.items && pack.items.groups) { imData = pack.items; imSave(); } if (pack.friendly) { ffData = { rate: +pack.friendly.rate || 30, total: pack.friendly.total ?? null, groups: pack.friendly.groups || {} }; ffSave(); ffApplyToDx(); }
         try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true;
         await refreshStateFromDB();
         try { const t = alertThresholdPct; if ($('thresholdRange')) $('thresholdRange').value = t; if ($('thresholdInput')) $('thresholdInput').value = t.toFixed(1); setTxt('thresholdDisplay', t.toFixed(1) + '%'); } catch {}
@@ -3074,19 +3099,29 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       if (typeof XLSX !== 'undefined') { const wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: false, raw: false }); return wb.SheetNames.map(sn => XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: false })); }
       return await parseXlsxOffline(buf, true);
     }
+    // 一筆交易可能有多個友善食光品項（以「 / 」分隔）：依備註「45+42+99+99=285」拆原價；商品欄若不是(即)品項、備註寫了「(即)品名(價)」就以備註為準
+    function ffSplitItems(cell, note, o, disc) {
+      let names = cell.split(/\s*\/\s*/).map(z => z.trim()).filter(Boolean), prices = null;
+      if (!names.some(z => /^\(即\)/.test(z))) { const m = [...note.matchAll(/\(即\)([^()（）、，,;；]+?)\((\d+)\)/g)]; if (m.length) { names = m.map(z => '(即)' + z[1].trim()); prices = m.map(z => +z[2]); } }
+      if (!names.length) return [];
+      if (!prices) { const pm = note.match(/(\d+(?:\s*\+\s*\d+)+)\s*=\s*\d+/); if (pm) { const ps = pm[1].split('+').map(z => +z.trim()); if (ps.length === names.length) prices = ps; } }
+      if (!prices) prices = names.map(() => o / names.length);
+      const ps = prices.reduce((a, b) => a + b, 0) || 1; return names.map((nm, i) => [nm, prices[i] * o / ps, disc * prices[i] / ps]);
+    }
     function ffParseSheets(sheets) {
       const r = (+ffData.rate || 30) / 100, lo = r - 0.06, hi = r + 0.015, days = {}, sumDays = {}; let bad = 0, ok = 0;
       sheets.forEach(rows => {
         const hi0 = rows.findIndex(x => { const H = (x || []).map(c => String(c || '')), a = H.findIndex(c => /友善食光商品/.test(c)), b = H.findIndex(c => /商品原價/.test(c)), d = H.findIndex(c => /友善食光折扣/.test(c)); return a >= 0 && b >= 0 && d >= 0 && new Set([a, b, d]).size === 3; });
         if (hi0 >= 0) {
           const H = rows[hi0].map(c => String(c || '')), col = (re) => H.findIndex(c => re.test(c));
-          const cD = col(/交易日期|日期/), cT = col(/交易時間|時間/), cQ = col(/友善件數|件數/), cO = col(/商品原價/), cX = col(/友善食光折扣/);
+          const cD = col(/交易日期|日期/), cT = col(/交易時間|時間/), cQ = col(/友善件數|件數/), cO = col(/商品原價/), cX = col(/友善食光折扣/), cN = col(/友善食光商品/), cR = col(/備註/);
           rows.slice(hi0 + 1).forEach(x => {
             const k = ffKey(x[cD]), o = ffNum(x[cO]), d0 = ffNum(x[cX]); if (!k || o == null || d0 == null || o <= 0) return;
             const disc = Math.abs(d0), rt = disc / o; if (rt < lo || rt > hi) { bad++; return; } ok++;
-            const D = days[k] || (days[k] = { tx: 0, qty: 0, orig: 0, disc: 0, hrs: Array(24).fill(0), src: '明細' });
+            const D = days[k] || (days[k] = { tx: 0, qty: 0, orig: 0, disc: 0, hrs: Array(24).fill(0), src: '明細', items: {} });
             const h = parseInt(String(x[cT] || '').split(':')[0], 10);
             D.tx++; D.qty += ffNum(x[cQ]) || 1; D.orig += o; D.disc += disc; if (h >= 0 && h < 24) D.hrs[h]++;
+            ffSplitItems(String(x[cN] ?? ''), cR >= 0 ? String(x[cR] ?? '') : '', o, disc).forEach(([nm, po, pd]) => { const it = D.items[nm] || (D.items[nm] = { qty: 0, orig: 0, disc: 0 }); it.qty++; it.orig += po; it.disc += pd; });
           });
           return;
         }
@@ -3121,7 +3156,18 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const S = (f) => rows.reduce((a, x) => a + (f(x) || 0), 0), both = rows.filter(x => x.fresh != null), bw = rows.filter(x => x.waste != null);
       const orig = S(x => x.orig), disc = S(x => x.disc), sale = orig - disc, freshSales = both.reduce((a, x) => a + x.fresh, 0), wasteBase = bw.reduce((a, x) => a + x.waste, 0);
       const hrs = Array(24).fill(0); let hasH = false; rows.forEach(x => { if (x.hrs) { hasH = true; x.hrs.forEach((v, i) => { hrs[i] += v; }); } });
-      return { r, mode: 'invoice', rows, days: rows.length, disc, orig, sale, tx: S(x => x.tx), qty: S(x => x.qty), freshSales, wasteBase, share: freshSales > 0 ? both.reduce((a, x) => a + x.sale, 0) / freshSales * 100 : null, conv: bw.length ? bw.reduce((a, x) => a + x.orig, 0) / (bw.reduce((a, x) => a + x.orig, 0) + wasteBase) * 100 : null, hrs: hasH ? hrs : null, g: computeAlertRows().map(x => ({ ...x, disc: null })), realRate: orig > 0 ? disc / orig * 100 : null };
+      // 品名 → 品群（依〈品項進銷廢〉單品清單）；品群占比／去化率用「有品名資料的那幾天」同日品群銷售與廢棄
+      const L = imIndex(), byG = {}, unm = {}, hits = {}, nDays = rows.filter(x => x.items).map(x => x.k); let mappedQ = 0, nameQ = 0;
+      rows.forEach(x => Object.entries(x.items || {}).forEach(([nm, v]) => { nameQ += v.qty; const m = L.length ? imMatch(nm, L) : null;
+        if (!m) { const u = unm[nm] || (unm[nm] = { qty: 0, orig: 0 }); u.qty += v.qty; u.orig += v.orig; return; }
+        mappedQ += v.qty; const gc = imCode(m.g), G = byG[gc] || (byG[gc] = { qty: 0, orig: 0, disc: 0 }); G.qty += v.qty; G.orig += v.orig; G.disc += v.disc;
+        const h = hits[m.it.code] || (hits[m.it.code] = { qty: 0, orig: 0, disc: 0, names: [], approx: false }); h.qty += v.qty; h.orig += v.orig; h.disc += v.disc; if (!h.names.includes(nm)) h.names.push(nm); if (m.sc < 0.98) h.approx = true; }));
+      const haveG = new Set(Object.values(imData.groups).map(z => imCode(z.name)));
+      const g = computeAlertRows().map(x => { const code = imCode(x.name), sR = imMatrixRow(sRec, code), wR = imMatrixRow(dbState.waste, code), sumK = (R) => R && nDays.length ? nDays.reduce((a, k) => a + (R[k] || 0), 0) : null, gs = sumK(sR), gw = sumK(wR), G = byG[code];
+        if (!nDays.length || !haveG.has(code)) return { ...x, disc: null, mapped: false, waste: gw };
+        const o2 = G ? G.orig : 0, d2 = G ? G.disc : 0, sale = o2 - d2;
+        return { ...x, mapped: true, disc: d2, orig: o2, sale, qty: G ? G.qty : 0, waste: gw, share: gs ? sale / gs * 100 : null, conv: o2 > 0 && gw != null ? o2 / (o2 + gw) * 100 : null }; });
+      return { r, mode: 'invoice', rows, days: rows.length, disc, orig, sale, tx: S(x => x.tx), qty: S(x => x.qty), freshSales, wasteBase, share: freshSales > 0 ? both.reduce((a, x) => a + x.sale, 0) / freshSales * 100 : null, conv: bw.length ? bw.reduce((a, x) => a + x.orig, 0) / (bw.reduce((a, x) => a + x.orig, 0) + wasteBase) * 100 : null, hrs: hasH ? hrs : null, g, realRate: orig > 0 ? disc / orig * 100 : null, nameDays: nDays.length, nameQ, mappedQ, unmatched: Object.entries(unm).sort((a, b) => b[1].qty - a[1].qty || b[1].orig - a[1].orig), hits, imGroups: L.length ? haveG.size : 0 };
     }
     function ffCalc() {
       { const iv = ffInvCalc(); if (iv) return iv; }
@@ -3153,8 +3199,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const th = 'padding:8px 10px;text-align:right;white-space:nowrap', td = 'padding:6px 10px;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap';
       $('ff-table').innerHTML = !c.g.length ? '<p class="text-sm text-slate-400 py-6 text-center">請先匯入「廢棄」表（品群清單由廢棄表帶出）</p>' :
         `<table style="width:100%;border-collapse:collapse;font-size:.92rem"><thead><tr style="background:#f8fafc;color:#475569"><th style="padding:8px 10px;text-align:left">品群</th><th style="${th}">折價金額（期間合計）</th><th style="${th}">友善食光銷售（${aggWord()}）</th><th style="${th}">占該品群銷售</th><th style="${th}">去化率 a（估）</th><th style="${th}">廢棄（${aggWord()}）</th></tr></thead><tbody>`
-        + c.g.map((x, i) => `<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 10px;font-weight:600;color:#334155;white-space:nowrap">${escapeHtml(x.name)}</td><td style="${td}">${inp(x.disc, `ffSetGroup(${i},this.value)`)}</td><td style="${td}">${x.disc == null ? '--' : money(x.sale)}</td><td style="${td}">${pct(x.share)}</td><td style="${td};${x.conv != null && x.conv < 50 ? 'color:#e11d48;font-weight:700' : ''}">${pct(x.conv)}</td><td style="${td}">${money(x.waste)}</td></tr>`).join('')
-        + `<tr style="border-top:2px solid #cbd5e1;background:#f8fafc"><td style="padding:8px 10px;font-weight:800">全店合計</td><td style="${td}">${c.fromGroups ? `<b>$${Math.round(c.disc).toLocaleString()}</b><div style="font-size:11px;color:#94a3b8;font-family:inherit">由 ${c.fromGroups} 個品群加總</div>` : inp(ffData.total, 'ffSetTotal(this.value)')}</td><td style="${td};font-weight:700">${money(c.sale)}</td><td style="${td};font-weight:700">${pct(c.share)}</td><td style="${td};font-weight:700">${pct(c.conv)}</td><td style="${td}">${money(c.wasteBase ?? dbState.waste?.totalValue)}</td></tr></tbody></table>`;
+        + c.g.map((x, i) => `<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 10px;font-weight:600;color:#334155;white-space:nowrap">${escapeHtml(x.name)}</td><td style="${td}">${c.mode === 'invoice' ? (x.disc == null ? '<span style="color:#94a3b8;font-family:inherit">尚無品項對照</span>' : '$' + Math.round(x.disc).toLocaleString() + (x.qty ? `<div style="font-size:11px;color:#94a3b8">${x.qty} 件</div>` : '')) : inp(x.disc, `ffSetGroup(${i},this.value)`)}</td><td style="${td}">${x.disc == null ? '--' : money(x.sale)}</td><td style="${td}">${pct(x.share)}</td><td style="${td};${x.conv != null && x.conv < 50 ? 'color:#e11d48;font-weight:700' : ''}">${pct(x.conv)}</td><td style="${td}">${money(x.waste)}</td></tr>`).join('')
+        + `<tr style="border-top:2px solid #cbd5e1;background:#f8fafc"><td style="padding:8px 10px;font-weight:800">全店合計</td><td style="${td}">${c.mode === 'invoice' ? `<b>$${Math.round(c.disc).toLocaleString()}</b>` : c.fromGroups ? `<b>$${Math.round(c.disc).toLocaleString()}</b><div style="font-size:11px;color:#94a3b8;font-family:inherit">由 ${c.fromGroups} 個品群加總</div>` : inp(ffData.total, 'ffSetTotal(this.value)')}</td><td style="${td};font-weight:700">${money(c.sale)}</td><td style="${td};font-weight:700">${pct(c.share)}</td><td style="${td};font-weight:700">${pct(c.conv)}</td><td style="${td}">${money(c.wasteBase ?? dbState.waste?.totalValue)}</td></tr></tbody></table>`;
       const k = (t, v, d) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-xs font-semibold text-slate-500">${t}</p><p class="text-xl font-black text-slate-800 mt-1">${v}</p><p class="text-[11px] text-slate-400 mt-0.5">${d}</p></div>`;
       { const iv = c.mode === 'invoice' ? c : null, st = $('ff-inv-status'), box = $('ff-inv-days'), hb = $('ff-inv-hours'), mc = $('ff-manual-card');
         if (mc) mc.style.opacity = iv ? '.45' : '1';
@@ -3163,11 +3209,85 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           + iv.rows.map(x => { const wk = ['日', '一', '二', '三', '四', '五', '六'][weekdayOf({ day: x.k })] || ''; const m = (v) => v == null ? '--' : '$' + Math.round(v).toLocaleString(); return `<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 8px;white-space:nowrap;font-weight:600">${x.k}${wk ? `（${wk}）` : ''}</td><td style="padding:6px 8px;text-align:right">${x.tx}</td><td style="padding:6px 8px;text-align:right">${x.qty}</td><td style="padding:6px 8px;text-align:right">${m(x.orig)}</td><td style="padding:6px 8px;text-align:right">${m(x.disc)}</td><td style="padding:6px 8px;text-align:right;font-weight:700">${m(x.sale)}</td><td style="padding:6px 8px;text-align:right">${m(x.fresh)}</td><td style="padding:6px 8px;text-align:right">${pct(x.share)}</td><td style="padding:6px 8px;text-align:right">${m(x.waste)}</td><td style="padding:6px 8px;text-align:right;${x.conv != null && x.conv < 50 ? 'color:#e11d48;font-weight:700' : ''}">${pct(x.conv)}</td><td style="padding:6px 8px;color:#94a3b8">${x.src}</td></tr>`; }).join('') + '</tbody></table>';
         if (hb) { if (!iv || !iv.hrs) hb.innerHTML = ''; else { const mx = Math.max(...iv.hrs, 1), first = iv.hrs.findIndex(v => v > 0); hb.innerHTML = `<p class="text-sm font-bold text-slate-700 mt-2 mb-1">友善食光交易時段分布（筆數）${first >= 0 ? `<span class="font-normal text-slate-500">｜最早 ${String(first).padStart(2, '0')} 時起</span>` : ''}</p><div style="display:flex;align-items:flex-end;gap:3px;height:90px">${iv.hrs.map((v, h) => `<div title="${h} 時：${v} 筆" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:10px;color:#92400e">${v || ''}</span><div style="width:100%;height:${Math.round(v / mx * 70)}px;background:${v ? '#f59e0b' : '#f1f5f9'};border-radius:3px 3px 0 0;min-height:2px"></div></div>`).join('')}</div><div style="display:flex;gap:3px;font-size:10px;color:#94a3b8">${iv.hrs.map((_, h) => `<span style="flex:1;text-align:center">${h % 3 === 0 ? h : ''}</span>`).join('')}</div>`; } }
       }
+      { const ub = $('ff-unmatched'); if (ub) { if (c.mode !== 'invoice') ub.innerHTML = ''; else if (!c.nameDays) ub.innerHTML = '<p class="text-slate-500 mt-2">品群拆分需要品名：請重新匯入友善食光報表（新版會讀取「友善食光商品」欄）。</p>'; else if (!c.imGroups) ub.innerHTML = `<p class="text-slate-500 mt-2">已讀到 ${c.nameQ} 件的品名，但還沒有〈📦 品項進銷廢〉單品清單，無法對應品群。</p>`;
+        else ub.innerHTML = `<p class="mt-2 text-slate-600">品名對應：<b>${c.mappedQ}／${c.nameQ} 件</b>已依〈📦 品項進銷廢〉單品清單對應到品群（目前有單品清單的品群：${c.imGroups} 個）。品群占比與去化率 = 同日該品群的銷售與廢棄。</p>` + (c.unmatched.length ? `<details class="mt-1"><summary class="cursor-pointer text-amber-700 font-semibold">尚未對應 ${c.unmatched.length} 種品名（${c.unmatched.reduce((a, z) => a + z[1].qty, 0)} 件）</summary><p class="text-xs text-slate-500 mt-1 leading-relaxed">${c.unmatched.map(([n, v]) => `${escapeHtml(n)}×${v.qty}`).join('、')}</p></details>` : ''); } }
       $('ff-kpis').innerHTML = c.disc == null ? '<p class="text-sm text-slate-400 col-span-4">尚未輸入折價金額</p>' :
         k('友善食光銷售（實收）', money(c.sale), c.mode === 'invoice' ? `發票管理 ${c.days} 天：原價 − 折扣` : `折價 $${Math.round(c.disc).toLocaleString()} ×（1−${c.r}）÷ ${c.r}`) + k('友善食光原價金額', money(c.orig), c.mode === 'invoice' ? `${c.tx} 筆交易、${c.qty} 件` : `折價金額 ÷ ${c.r}`)
         + k('占鮮食銷售比', pct(c.share), c.freshSales ? `÷ 鮮食銷售 $${Math.round(c.freshSales).toLocaleString()}（${c.mode === 'invoice' ? `同 ${c.days} 天` : '期間'}）` : '缺鮮食銷售資料') + k('去化率 a（估）', pct(c.conv), '原價 ÷（原價＋廢棄）');
       setTxt('ff-apply-note', c.disc == null ? '未輸入時，智能診斷卡沿用手動填寫的去化率與占比（目前' + (dxDisc.conv == null && dxDisc.share == null ? '皆未填，不做 7 折判斷' : `去化率 ${dxDisc.conv ?? '--'}%、占比 ${dxDisc.share ?? '--'}%`) + '）。'
         : `✅ 已自動帶入智能診斷卡：去化率 a ${dxDisc.conv ?? '--'}%、7 折銷售占鮮食總銷量 ${dxDisc.share ?? '--'}%。去化率 < 50% 的超標品群會判為「7 折轉化失效」；占比 ≥ 35% 會出現「偽健康警報」。`);
+    }
+
+    // ==================== 品項進銷廢（單品明細）＋ 友善食光品名 → 品群 ====================
+    const IM_KEY = 'item-detail-v1';
+    let imData = (() => { try { const v = JSON.parse(localStorage.getItem(IM_KEY) || 'null'); if (v && v.groups) return v; } catch {} return { groups: {} }; })(), imCur = null;
+    const imSave = () => { try { localStorage.setItem(IM_KEY, JSON.stringify(imData)); } catch {} };
+    const imCode = (v) => (String(v || '').match(/^\s*(\d{2})/) || [])[1] || '';
+    function imMatrixRow(rec, code) { const m = rec?.matrix; if (!m || !Array.isArray(m.rows) || !code) return null; const r = m.rows.find(x => imCode(x.name) === code); if (!r) return null; const o = {}; (m.cols || []).forEach((c, i) => { const k = ffKey(c); if (k) o[k] = (o[k] || 0) + (+r.vals[i] || 0); }); return o; }
+    function imParseSheets(sheets) {
+      const out = {};
+      sheets.forEach(rows => {
+        const hi = rows.findIndex(x => { const H = (x || []).map(c => String(c || '')); return H.some(c => /代號/.test(c)) && H.some(c => /名稱/.test(c)) && H.some(c => /銷售/.test(c)) && H.some(c => /廢棄/.test(c)); });
+        if (hi < 0) return;
+        const H = rows[hi].map(c => String(c || '')), col = (re) => H.findIndex(c => re.test(c)), idx = (re) => H.map((c, i) => re.test(c) ? i : -1).filter(i => i >= 0);
+        const cG = col(/品群/), cS = col(/子分類|配次/), cC = col(/代號/), cN = col(/名稱/), cR = col(/備註/), ins = idx(/進貨/), sls = idx(/銷售/), wst = idx(/廢棄/);
+        rows.slice(hi + 1).forEach(x => {
+          const code = String(x[cC] ?? '').trim(), name = String(x[cN] ?? '').trim(); if (!/^\d+$/.test(code) || !name) return;
+          const gname = (cG >= 0 ? String(x[cG] ?? '').trim() : '') || '未分品群', G = out[gname] || (out[gname] = { name: gname, subs: [], items: [] }), v = (a, k) => a[k] != null ? ffNum(x[a[k]]) : null;
+          const rec = { code, name: name.replace(/（小計）$/, ''), sub: cS >= 0 ? String(x[cS] ?? '').trim() : '', in: v(ins, 0), sales: v(sls, 0), waste: v(wst, 0), pin: v(ins, 1), psales: v(sls, 1), pwaste: v(wst, 1), note: cR >= 0 ? String(x[cR] ?? '').trim() : '' };
+          (code.length <= 3 ? G.subs : G.items).push(rec);
+        });
+      });
+      Object.keys(out).forEach(k => { if (!out[k].items.length) delete out[k]; });
+      return out;
+    }
+    async function imImportFiles(files) {
+      if (!devOn()) { devNeed(); return; }
+      const names = [], got = [];
+      for (const f of files) { try { const res = imParseSheets(await ffReadSheets(f)); const ks = Object.keys(res); if (!ks.length) { showToast('讀不到品項資料', `${f.name}：找不到含「商品代號、商品名稱、銷售、廢棄」的表頭`, true); continue; } ks.forEach(k => { imData.groups[k] = { ...res[k], file: f.name, at: new Date().toISOString() }; got.push(k); }); names.push(f.name); } catch (e) { showToast('匯入失敗', `${f.name}：${e.message || e}`, true); } }
+      if (!got.length) return; imSave(); imCur = got[0];
+      const n = got.reduce((a, k) => a + imData.groups[k].items.length, 0);
+      qlog('匯入品項進銷廢', names.join('、'), '', `${got.join('、')}｜${n} 品項`); showToast('品項資料已匯入', `${got.join('、')}：${n} 個品項`, false, 5000);
+      renderItems(); try { ffAfterChange(); } catch {}
+    }
+    function imClear() { if (!Object.keys(imData.groups).length) return; if (!confirm('清除所有品項進銷廢資料？')) return; imData = { groups: {} }; imSave(); qlog('清除品項進銷廢', ''); renderItems(); try { ffAfterChange(); } catch {} }
+    function imPick(n) { imCur = n; qlog('切換品項品群', n); renderItems(); }
+    const imNorm = (v) => String(v || '').replace(/^\s*\((即|新|包)\)\s*/, '').replace(/[（(].*$/, '').replace(/\d+$/, '').trim();
+    const imWave = (v) => (String(v).match(/^(一配|二配)/) || [])[1] || '';
+    function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => L.push({ it, g: G.name, n: it.name.replace(/[（(].*$/, '') }))); return L; }
+    // 發票品名常被截在 8 字左右：先比開頭，再允許少數字不同（如 蟹澤／饕澤、藜／麥），配送波次不同不對應
+    function imMatch(raw, L) {
+      const n = imNorm(raw); if (n.length < 3) return null; const w = imWave(n), nb = n.replace(/^(一配|二配)/, ''); let best = null;
+      L.forEach(c => { const cw = imWave(c.n), cb = c.n.replace(/^(一配|二配)/, ''); if (w && cw && w !== cw) return; let sc = 0;
+        if (c.n.startsWith(n)) sc = 1; else if (nb.length >= 3 && cb.startsWith(nb)) sc = 0.98;
+        else if (nb.length >= 4) { let m = 0; for (let i = 0; i < nb.length; i++) if (cb[i] === nb[i]) m++; if (m / nb.length >= 0.8) sc = 0.95 * m / nb.length; }
+        if (sc && (!best || sc > best.sc || (sc === best.sc && (+c.it.in || 0) > (+best.it.in || 0)))) best = { ...c, sc }; });
+      return best;
+    }
+    function renderItems() {
+      const tb = $('im-table'); if (!tb) return;
+      const gs = Object.values(imData.groups).sort((a, b) => imCode(a.name).localeCompare(imCode(b.name))), st = $('im-status');
+      if (!gs.length) { st.innerHTML = '<p class="text-slate-500">尚未匯入品項資料。</p>'; ['im-tabs', 'im-check', 'im-subs'].forEach(id => { $(id).innerHTML = ''; }); tb.innerHTML = ''; return; }
+      if (!imCur || !imData.groups[imCur]) imCur = gs[0].name;
+      const G = imData.groups[imCur], code = imCode(G.name), days = recDays(dbState.waste) || 30, money = (v, d) => v == null ? '--' : aggMoney(v, d || days), S = (a, f) => a.reduce((t, x) => t + (+x[f] || 0), 0);
+      const rate = (w, s) => s > 0 ? w / s * 100 : null, thr = Object.prototype.hasOwnProperty.call(alertOverrides, G.name) ? alertOverrides[G.name] : alertThresholdPct;
+      const pctH = (v) => v == null ? '--' : `<span style="${v >= thr ? 'color:#e11d48;font-weight:700' : ''}">${v.toFixed(1)}%</span>`;
+      st.innerHTML = `<span class="text-slate-600">已匯入 ${gs.length} 個品群、${gs.reduce((a, z) => a + z.items.length, 0)} 個品項｜單位：元，11 月合計（依「${aggWord()}」顯示）｜報廢率 = 廢棄 ÷ 銷售（與看板其他頁相同）</span>`;
+      $('im-tabs').innerHTML = gs.map(z => { const on = z.name === imCur; return `<button onclick="imPick('${escapeHtml(z.name).replace(/'/g, "\\'")}')" style="font-size:.85rem;padding:5px 12px;border-radius:999px;border:1px solid ${on ? '#0369a1' : '#cbd5e1'};background:${on ? '#0369a1' : '#fff'};color:${on ? '#fff' : '#475569'};font-weight:700">${escapeHtml(z.name)}<span style="opacity:.7;font-weight:500"> ${z.items.length}</span></button>`; }).join('');
+      const tot = { in: S(G.items, 'in'), sales: S(G.items, 'sales'), waste: S(G.items, 'waste') }, sR = imMatrixRow(dbState['sales-analysis'], code), wR = imMatrixRow(dbState.waste, code);
+      const repS = sR ? Object.values(sR).reduce((a, b) => a + b, 0) : null, repW = wR ? Object.values(wR).reduce((a, b) => a + b, 0) : null, cov = repS ? tot.sales / repS * 100 : null;
+      $('im-check').innerHTML = `<div class="rounded-xl border p-4 text-sm leading-relaxed" style="${cov != null && cov < 98 ? 'background:#fffbeb;border-color:#fcd34d' : 'background:#f0fdf4;border-color:#86efac'}"><b>資料完整度｜${escapeHtml(G.name)}</b><br>單品合計：進貨 ${money(tot.in)}、銷售 ${money(tot.sales)}、廢棄 ${money(tot.waste)}（報廢率 ${pctH(rate(tot.waste, tot.sales))}）`
+        + (repS != null ? `<br>月報同品群：銷售 ${money(repS)}${repW != null ? `、廢棄 ${money(repW)}` : ''}｜單品涵蓋 <b>${cov.toFixed(1)}%</b>${cov < 98 ? `<br><span style="color:#b45309;font-weight:700">⚠ 單品合計比月報少 銷售 $${Math.round(repS - tot.sales).toLocaleString()}${repW != null ? `、廢棄 $${Math.round(repW - tot.waste).toLocaleString()}` : ''}，可能還有品項沒拍到或沒匯入。</span>` : ' ✓'}` : '<br><span class="text-slate-500">（沒有月報可比對）</span>') + '</div>';
+      const order = []; G.items.forEach(it => { if (!order.includes(it.sub)) order.push(it.sub); });
+      $('im-subs').innerHTML = order.map(k => { const its = G.items.filter(it => it.sub === k), sb = G.subs.find(z => z.sub === k), t = { in: S(its, 'in'), sales: S(its, 'sales'), waste: S(its, 'waste') };
+        const ok = sb ? (sb.in === t.in && sb.sales === t.sales && sb.waste === t.waste) : null, act = its.filter(it => +it.in || +it.sales).length;
+        return `<div class="bg-white border border-slate-200 rounded-xl p-4"><p class="font-bold text-slate-800">${escapeHtml(k || '（未分）')}</p><p class="text-xs text-slate-500 mb-2">${its.length} 品項（11 月有進銷 ${act}）｜${ok === true ? '<span style="color:#15803d">✓ 與系統小計相符</span>' : ok === false ? `<span style="color:#e11d48">⚠ 與系統小計不符（小計銷售 $${(+sb.sales || 0).toLocaleString()}）</span>` : '<span style="color:#b45309">未拍到系統小計，無法核對</span>'}</p><div class="grid grid-cols-4 gap-2 text-center"><div><p class="text-[11px] text-slate-500">進貨</p><p class="font-bold">${money(t.in)}</p></div><div><p class="text-[11px] text-slate-500">銷售</p><p class="font-bold">${money(t.sales)}</p></div><div><p class="text-[11px] text-slate-500">廢棄</p><p class="font-bold">${money(t.waste)}</p></div><div><p class="text-[11px] text-slate-500">報廢率</p><p class="font-bold">${pctH(rate(t.waste, t.sales))}</p></div></div></div>`; }).join('');
+      let hits = {}; try { const iv = ffInvCalc(); if (iv && iv.hits) hits = iv.hits; } catch {}
+      const showZero = $('im-zero')?.checked, list = G.items.filter(it => showZero || +it.in || +it.sales || +it.waste).slice().sort((a, b) => (+b.waste || 0) - (+a.waste || 0) || (+b.sales || 0) - (+a.sales || 0));
+      const th = 'padding:7px 8px;text-align:right;white-space:nowrap', td = 'padding:6px 8px;text-align:right;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace', short = (k) => String(k || '').replace(/^\d+\s*/, '').replace(/（.*$/, '').replace(G.name.replace(/^\d+\s*/, ''), '') || '—';
+      tb.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:.88rem"><thead><tr style="background:#f0f9ff;color:#075985"><th style="padding:7px 8px;text-align:left">商品名稱</th><th style="padding:7px 8px;text-align:left">配次</th><th style="${th}">進貨</th><th style="${th}">銷售</th><th style="${th}">廢棄</th><th style="${th}">報廢率</th><th style="${th}">10月廢棄</th><th style="${th}">友善食光</th></tr></thead><tbody>`
+        + list.map(it => { const h = hits[it.code], z = !(+it.in || +it.sales); return `<tr style="border-top:1px solid #f1f5f9;${z ? 'color:#94a3b8' : ''}"><td style="padding:6px 8px;min-width:12em"><div style="font-weight:600">${escapeHtml(it.name)}</div><div style="font-size:11px;color:#94a3b8">${escapeHtml(it.code)}${it.note ? `｜<span style="color:#b45309">${escapeHtml(it.note)}</span>` : ''}</div></td><td style="padding:6px 8px;white-space:nowrap">${escapeHtml(short(it.sub))}</td><td style="${td}">${money(it.in)}</td><td style="${td}">${money(it.sales)}</td><td style="${td};font-weight:700">${money(it.waste)}</td><td style="${td}">${pctH(rate(+it.waste || 0, +it.sales || 0))}</td><td style="${td}">${it.pwaste == null ? '<span style="color:#cbd5e1">未拍到</span>' : money(it.pwaste, 31)}</td><td style="${td}">${h ? `${h.qty} 件 $${Math.round(h.orig - h.disc).toLocaleString()}${h.approx ? '<div style="font-size:10px;color:#b45309;font-family:inherit" title="' + escapeHtml(h.names.join('、')) + '">品名近似對應</div>' : ''}` : '<span style="color:#cbd5e1">—</span>'}</td></tr>`; }).join('')
+        + `</tbody></table><p class="text-xs text-slate-400 mt-2">「友善食光」= 已匯入的友善食光發票明細中，依品名對應到此品項的件數與實收（${Object.keys(ffData.inv?.days || {}).length} 天）。10 月廢棄未拍到的欄位留空。</p>`;
     }
 
     // ==================== 店鋪條件設定（店鋪驗證條件）====================
@@ -3403,7 +3523,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         switchPage('overview'); showToast('示範資料已載入', '以上皆為虛構數字（11 月 30 天、9 品群），可直接逐頁展示。');
       } catch (e) { showToast('載入失敗', String(e?.message || e), true); }
     }
-    const PAGE_NAMES = { 'overview': '總覽儀表板', 'db-center': '報表資料庫中心', 'import': '匯入頁', 'month-view': '廢棄總覽', 'daily-sales-view': '日商分析', 'customer-traffic': SECTION_NAME.traffic, 'sales-analysis': SECTION_NAME.sales, 'cross-analysis': '綜合跨表分析', 'alert-settings': '異常指標判斷設定', 'store-conditions': '店鋪條件設定', 'friendly': '友善食光銷售', 'smart-diagnosis': '智能診斷卡', 'waste': '廢棄時序列', 'hourly-overview': SECTION_NAME.hourly, 'hourly-detail': SECTION_NAME.hourly };
+    const PAGE_NAMES = { 'overview': '總覽儀表板', 'db-center': '報表資料庫中心', 'import': '匯入頁', 'month-view': '廢棄總覽', 'daily-sales-view': '日商分析', 'customer-traffic': SECTION_NAME.traffic, 'sales-analysis': SECTION_NAME.sales, 'cross-analysis': '綜合跨表分析', 'alert-settings': '異常指標判斷設定', 'store-conditions': '店鋪條件設定', 'friendly': '友善食光銷售', 'items': '品項進銷廢', 'smart-diagnosis': '智能診斷卡', 'waste': '廢棄時序列', 'hourly-overview': SECTION_NAME.hourly, 'hourly-detail': SECTION_NAME.hourly };
     function exportFromSettings(kind) {
       const back = window.__lastPage || 'overview'; switchPage(back);
       setTimeout(() => { kind === 'png' ? exportPagePNG() : exportPagePDF(); }, 700);
@@ -3434,13 +3554,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function switchPage(target, explicitSubNavId) {
       try { const nm = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[target]) || target, sub = explicitSubNavId && document.getElementById(explicitSubNavId) ? qNavText(document.getElementById(explicitSubNavId)) : ''; if (sub === nm) sub = ''; qCurPage = sub ? `${nm}／${sub}` : nm; const last = qLog[qLog.length - 1]; if (typeof qlog === 'function' && !(last && last.type === '瀏覽頁面' && last.target === qCurPage && Date.now() - new Date(last.t).getTime() < 3000)) qlog('瀏覽頁面', qCurPage); } catch {}
       if ((target === 'db-center' || target === 'import') && !devOn()) { devNeed(); target = 'overview'; explicitSubNavId = undefined; }
-      const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','friendly':'page-friendly','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
+      const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','friendly':'page-friendly','items':'page-items','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
       if (target !== 'system-settings') window.__lastPage = target === 'hourly-detail' ? 'hourly-overview' : target;
       else setTimeout(() => { const el = document.getElementById('export-target-name'); if (el) el.innerText = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[window.__lastPage]) || '總覽儀表板'; }, 0);
       Object.values(pageMap).forEach(pid => { const el = $(pid); if (el) el.classList.add('hidden'); });
       document.querySelectorAll('.nav-btn, .sub-nav-btn').forEach(b => b.classList.remove('active'));
       const tEl = $(pageMap[target]); if (tEl) tEl.classList.remove('hidden');
-      const navL = { 'overview':{btn:'nav-overview'},'db-center':{btn:'nav-db-center'},'month-view':{btn:'nav-month-view',parent:'waste'},'daily-sales-view':{btn:'nav-daily-sales-view',parent:'daily-sales'},'customer-traffic':{btn:'nav-customer-traffic',parent:'traffic'},'sales-analysis':{btn:'nav-sales-analysis',parent:'sales'},'cross-analysis':{btn:'nav-cross-analysis',parent:'cross'},'waste':{btn:'nav-waste',parent:'series'},'hourly-overview':{btn:'nav-hourly-overview',parent:'hourly'},'hourly-detail':{btn:'',parent:'hourly'},'alert-settings':{btn:'nav-alert-settings'},'store-conditions':{btn:'nav-store-conditions'},'friendly':{btn:'nav-friendly'},'smart-diagnosis':{btn:'nav-smart-diagnosis'},'system-settings':{btn:'nav-system-settings'} };
+      const navL = { 'overview':{btn:'nav-overview'},'db-center':{btn:'nav-db-center'},'month-view':{btn:'nav-month-view',parent:'waste'},'daily-sales-view':{btn:'nav-daily-sales-view',parent:'daily-sales'},'customer-traffic':{btn:'nav-customer-traffic',parent:'traffic'},'sales-analysis':{btn:'nav-sales-analysis',parent:'sales'},'cross-analysis':{btn:'nav-cross-analysis',parent:'cross'},'waste':{btn:'nav-waste',parent:'series'},'hourly-overview':{btn:'nav-hourly-overview',parent:'hourly'},'hourly-detail':{btn:'',parent:'hourly'},'alert-settings':{btn:'nav-alert-settings'},'store-conditions':{btn:'nav-store-conditions'},'friendly':{btn:'nav-friendly'},'items':{btn:'nav-items'},'smart-diagnosis':{btn:'nav-smart-diagnosis'},'system-settings':{btn:'nav-system-settings'} };
       if (explicitSubNavId) {
         const sb = $(explicitSubNavId); if (sb) sb.classList.add('active');
         const pMap = { 'nav-import-waste':'waste','nav-import-daily-sales':'daily-sales','nav-import-traffic':'traffic','nav-import-sales':'sales','nav-import-sales-analysis':'sales','nav-import-cross':'cross','nav-import-series':'series','nav-import-hourly':'hourly' };
@@ -3451,6 +3571,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       }
       if (target === 'store-conditions') renderStoreCond();
       if (target === 'friendly') renderFriendly();
+      if (target === 'items') renderItems();
       setTimeout(() => { Object.values(chartInstances).forEach(c => { try { c.resize(); } catch {} }); }, 40);
     }
 
