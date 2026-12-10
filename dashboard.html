@@ -2745,6 +2745,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     // ==================== 天氣（依店鋪區位，Open-Meteo）====================
     const WX_KEY = 'store-wx-cache-v1';
     const WX_CITIES = [['臺北市', 25.0330, 121.5654], ['新北市', 25.0120, 121.4657], ['基隆市', 25.1276, 121.7392], ['桃園市', 24.9936, 121.3010], ['新竹市', 24.8138, 120.9675], ['新竹縣', 24.8387, 121.0177], ['苗栗縣', 24.5602, 120.8214], ['臺中市', 24.1477, 120.6736], ['彰化縣', 24.0518, 120.5161], ['南投縣', 23.9609, 120.9719], ['雲林縣', 23.7092, 120.4313], ['嘉義市', 23.4801, 120.4491], ['嘉義縣', 23.4588, 120.3320], ['臺南市', 22.9999, 120.2270], ['高雄市', 22.6273, 120.3014], ['屏東縣', 22.6727, 120.4880], ['宜蘭縣', 24.7570, 121.7530], ['花蓮縣', 23.9872, 121.6015], ['臺東縣', 22.7583, 121.1444], ['澎湖縣', 23.5711, 119.5793], ['金門縣', 24.4368, 118.3186], ['連江縣', 26.1602, 119.9517]];
+    // 台灣 22 縣市 × 368 鄉鎮市區（離線備用：不靠網路就能從地址辨識行政區，或用選單選）
+    const TW_DIST = {"臺北市": "中正區 大同區 中山區 松山區 大安區 萬華區 信義區 士林區 北投區 內湖區 南港區 文山區", "新北市": "板橋區 新莊區 中和區 永和區 土城區 樹林區 三峽區 鶯歌區 三重區 蘆洲區 五股區 泰山區 林口區 八里區 淡水區 三芝區 石門區 金山區 萬里區 汐止區 瑞芳區 貢寮區 平溪區 雙溪區 新店區 深坑區 石碇區 坪林區 烏來區", "基隆市": "仁愛區 信義區 中正區 中山區 安樂區 暖暖區 七堵區", "桃園市": "桃園區 中壢區 平鎮區 八德區 楊梅區 蘆竹區 大溪區 龍潭區 龜山區 大園區 觀音區 新屋區 復興區", "新竹市": "東區 北區 香山區", "新竹縣": "竹北市 竹東鎮 新埔鎮 關西鎮 湖口鄉 新豐鄉 峨眉鄉 寶山鄉 北埔鄉 芎林鄉 橫山鄉 尖石鄉 五峰鄉", "苗栗縣": "苗栗市 頭份市 竹南鎮 後龍鎮 通霄鎮 苑裡鎮 卓蘭鎮 造橋鄉 西湖鄉 頭屋鄉 公館鄉 銅鑼鄉 三義鄉 大湖鄉 獅潭鄉 三灣鄉 南庄鄉 泰安鄉", "臺中市": "中區 東區 南區 西區 北區 北屯區 西屯區 南屯區 太平區 大里區 霧峰區 烏日區 豐原區 后里區 石岡區 東勢區 和平區 新社區 潭子區 大雅區 神岡區 大肚區 沙鹿區 龍井區 梧棲區 清水區 大甲區 外埔區 大安區", "彰化縣": "彰化市 員林市 鹿港鎮 和美鎮 北斗鎮 溪湖鎮 田中鎮 二林鎮 線西鄉 伸港鄉 福興鄉 秀水鄉 花壇鄉 芬園鄉 大村鄉 埔鹽鄉 埔心鄉 永靖鄉 社頭鄉 二水鄉 田尾鄉 埤頭鄉 芳苑鄉 大城鄉 竹塘鄉 溪州鄉", "南投縣": "南投市 埔里鎮 草屯鎮 竹山鎮 集集鎮 名間鄉 鹿谷鄉 中寮鄉 魚池鄉 國姓鄉 水里鄉 信義鄉 仁愛鄉", "雲林縣": "斗六市 斗南鎮 虎尾鎮 西螺鎮 土庫鎮 北港鎮 古坑鄉 大埤鄉 莿桐鄉 林內鄉 二崙鄉 崙背鄉 麥寮鄉 東勢鄉 褒忠鄉 臺西鄉 元長鄉 四湖鄉 口湖鄉 水林鄉", "嘉義市": "東區 西區", "嘉義縣": "太保市 朴子市 布袋鎮 大林鎮 民雄鄉 溪口鄉 新港鄉 六腳鄉 東石鄉 義竹鄉 鹿草鄉 水上鄉 中埔鄉 竹崎鄉 梅山鄉 番路鄉 大埔鄉 阿里山鄉", "臺南市": "中西區 東區 南區 北區 安平區 安南區 永康區 歸仁區 新化區 左鎮區 玉井區 楠西區 南化區 仁德區 關廟區 龍崎區 官田區 麻豆區 佳里區 西港區 七股區 將軍區 學甲區 北門區 新營區 後壁區 白河區 東山區 六甲區 下營區 柳營區 鹽水區 善化區 大內區 山上區 新市區 安定區", "高雄市": "新興區 前金區 苓雅區 鹽埕區 鼓山區 旗津區 前鎮區 三民區 楠梓區 小港區 左營區 仁武區 大社區 岡山區 路竹區 阿蓮區 田寮區 燕巢區 橋頭區 梓官區 彌陀區 永安區 湖內區 鳳山區 大寮區 林園區 鳥松區 大樹區 旗山區 美濃區 六龜區 內門區 杉林區 甲仙區 桃源區 那瑪夏區 茂林區 茄萣區", "屏東縣": "屏東市 潮州鎮 東港鎮 恆春鎮 萬丹鄉 長治鄉 麟洛鄉 九如鄉 里港鄉 鹽埔鄉 高樹鄉 萬巒鄉 內埔鄉 竹田鄉 新埤鄉 枋寮鄉 新園鄉 崁頂鄉 林邊鄉 南州鄉 佳冬鄉 琉球鄉 車城鄉 滿州鄉 枋山鄉 三地門鄉 霧臺鄉 瑪家鄉 泰武鄉 來義鄉 春日鄉 獅子鄉 牡丹鄉", "宜蘭縣": "宜蘭市 羅東鎮 蘇澳鎮 頭城鎮 礁溪鄉 壯圍鄉 員山鄉 冬山鄉 五結鄉 三星鄉 大同鄉 南澳鄉", "花蓮縣": "花蓮市 鳳林鎮 玉里鎮 新城鄉 吉安鄉 壽豐鄉 光復鄉 豐濱鄉 瑞穗鄉 富里鄉 秀林鄉 萬榮鄉 卓溪鄉", "臺東縣": "臺東市 成功鎮 關山鎮 卑南鄉 鹿野鄉 池上鄉 東河鄉 長濱鄉 太麻里鄉 大武鄉 綠島鄉 海端鄉 延平鄉 金峰鄉 達仁鄉 蘭嶼鄉", "澎湖縣": "馬公市 湖西鄉 白沙鄉 西嶼鄉 望安鄉 七美鄉", "金門縣": "金城鎮 金湖鎮 金沙鎮 金寧鄉 烈嶼鄉 烏坵鄉", "連江縣": "南竿鄉 北竿鄉 莒光鄉 東引鄉"};
     let wxCache = (() => { try { const v = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); if (v && v.days) return v; } catch {} return { loc: '', days: {}, at: '' }; })();
     let wxStatus = 'idle', wxBusy = false, wxFailedFor = '';
     const wxSaveCache = () => { try { localStorage.setItem(WX_KEY, JSON.stringify(wxCache)); } catch {} };
@@ -2780,39 +2782,66 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const n = loc && wxCache.loc === loc.key ? Object.keys(wxCache.days).length : 0, at = wxCache.at && n ? new Date(wxCache.at).toLocaleString('zh-TW', { hour12: false }) : '';
       el.innerHTML = !loc ? '<span style="color:#64748b">尚未設定區位，日期下方不顯示天氣。</span>'
         : wxStatus === 'loading' ? '<span style="color:#64748b">⏳ 正在取得天氣…</span>'
-        : wxStatus === 'offline' ? `<span style="color:#b45309;font-weight:700">⚠ 天氣未更新（目前離線或無法連線）</span>${n ? `<span style="color:#64748b">｜沿用 ${at} 取得的 ${n} 天資料</span>` : ''}`
-        : n ? `<span style="color:#16a34a;font-weight:700">✓ 天氣已更新</span><span style="color:#64748b">｜${escapeHtml(storeCond.loc.city || '')}${storeCond.loc.src === 'dist' ? ' ' + escapeHtml(storeCond.loc.dist) : '（縣市中心）'}｜${n} 天｜更新於 ${at}</span>`
+        : wxStatus === 'offline' ? `<span style="color:#b45309;font-weight:700">⚠ 天氣未更新（目前離線或無法連線；恢復連線後會自動重抓並存起來）</span>${n ? `<span style="color:#64748b">｜沿用 ${at} 取得的 ${n} 天資料</span>` : ''}`
+        : n ? `<span style="color:#16a34a;font-weight:700">✓ 天氣已更新</span><span style="color:#64748b">｜${escapeHtml(storeCond.loc.city || '')}${storeCond.loc.dist ? ' ' + escapeHtml(storeCond.loc.dist) : ''}（${wxSrcName(storeCond.loc.src)}）｜${n} 天｜更新於 ${at}</span>`
         : '<span style="color:#64748b">已設定區位；匯入「銷售時段」表後會自動取得對應日期的天氣。</span>';
     }
+    const twNorm = (v) => String(v || '').replace(/台/g, '臺').replace(/[\s　,，]/g, '').replace(/^\d{3,6}/, '');
+    // 地址 → 縣市＋鄉鎮市區（純文字比對，離線也能用）
+    function twParseAddr(raw) {
+      const a = twNorm(raw); if (!a) return null; let city = '', rest = a;
+      const cs = Object.keys(TW_DIST).sort((x, y) => y.length - x.length); for (const c of cs) { const k = a.indexOf(c); if (k >= 0 && k <= 3) { city = c; rest = a.slice(k + c.length); break; } }
+      const hit = (c, str) => TW_DIST[c].split(' ').filter(d => str.startsWith(d)).sort((x, y) => y.length - x.length)[0] || '';
+      if (city) return { city, dist: hit(city, rest) };
+      const found = []; cs.forEach(c => TW_DIST[c].split(' ').forEach(d => { if (d.length >= 3 && a.startsWith(d)) found.push({ city: c, dist: d }); }));
+      return found.length === 1 ? found[0] : null; // 沒寫縣市時，只有在行政區名稱全台唯一時才採用
+    }
+    const wxSrcName = (src) => src === 'addr' ? '地址定位' : src === 'dist' ? '行政區定位' : '縣市中心';
     function wxRenderLoc() {
-      const box = $('sc-loc'); if (!box) return; const l = storeCond.loc || (storeCond.loc = { city: '', dist: '', lat: '', lon: '' });
+      const box = $('sc-loc'); if (!box) return; const l = storeCond.loc || (storeCond.loc = { city: '', dist: '', lat: '', lon: '' }), dev = devOn();
       const fld = 'class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white"', lab = (t) => `<label class="block text-xs font-semibold text-slate-500 mb-1">${t}</label>`;
-      box.innerHTML = `<div>${lab('縣市')}<select ${fld} onchange="wxSetCity(this.value)"><option value="">— 請選擇 —</option>${WX_CITIES.map(c => `<option value="${c[0]}"${c[0] === l.city ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`
-        + `<div class="lg:col-span-2">${lab('鄉鎮市區（可不填）')}<input ${fld} value="${escapeHtml(l.dist || '')}" placeholder="例：竹北市、東區、北屯區" onchange="wxSetDist(this.value)"></div>`
-        + `<div>${lab('目前定位')}<div class="text-sm text-slate-700 py-2">${!l.city ? '—' : l.src === 'dist' ? `📍 ${escapeHtml(l.city)} ${escapeHtml(l.dist)}` : `📍 ${escapeHtml(l.city)}（縣市中心）`}</div></div>`;
+      const dists = l.city && TW_DIST[l.city] ? TW_DIST[l.city].split(' ') : [];
+      box.innerHTML = `<div class="sm:col-span-2 lg:col-span-4">${lab('店鋪地址（輸入地址即可，連線時自動精準定位）')}<div class="flex gap-2"><input id="sc-addr" ${fld} value="${dev ? escapeHtml(l.addr || '') : ''}" placeholder="${dev ? '例：新竹市東區光復路二段101號' : (l.addr ? '（問卷模式不顯示地址）' : '尚未設定')}" onkeydown="if(event.key==='Enter')wxSetAddr(this.value)" onchange="wxSetAddr(this.value)"><button onclick="wxSetAddr($('sc-addr').value)" class="shrink-0 bg-blue-600 text-white text-sm font-semibold px-3 rounded-lg">定位</button></div></div>`
+        + `<div>${lab('備用：縣市')}<select ${fld} onchange="wxSetCity(this.value)"><option value="">— 請選擇 —</option>${WX_CITIES.map(c => `<option value="${c[0]}"${c[0] === l.city ? ' selected' : ''}>${c[0]}</option>`).join('')}</select></div>`
+        + `<div>${lab('備用：鄉鎮市區')}<select ${fld} onchange="wxSetDist(this.value)"${dists.length ? '' : ' disabled'}><option value="">${dists.length ? '— 不指定（用縣市中心）—' : '請先選縣市'}</option>${dists.map(d => `<option value="${d}"${d === l.dist ? ' selected' : ''}>${d}</option>`).join('')}</select></div>`
+        + `<div class="sm:col-span-2">${lab('目前定位')}<div class="text-sm text-slate-700 py-2">${!l.city ? '—' : `📍 ${escapeHtml(l.city)}${l.dist ? ' ' + escapeHtml(l.dist) : ''}｜${wxSrcName(l.src)}${wxGeoPending() ? '<span style="color:#b45309">（待連線後精準定位）</span>' : ''}`}</div></div>`;
       wxStatusText();
     }
     function wxCityCenter(city) { const c = WX_CITIES.find(x => x[0] === city); return c ? { lat: c[1], lon: c[2] } : null; }
-    function wxSetCity(v) { const c = wxCityCenter(v), o = storeCond.loc || {}; storeCond.loc = { city: v, dist: v === o.city ? (o.dist || '') : '', lat: c ? c.lat : '', lon: c ? c.lon : '', src: 'city', geoFor: '' }; scSave(); wxRenderLoc(); wxRefresh(false); }
-    function wxSetDist(v) { const l = storeCond.loc, c = wxCityCenter(l.city); l.dist = String(v).trim(); l.geoFor = ''; l.src = 'city'; if (c) { l.lat = c.lat; l.lon = c.lon; } scSave(); wxRenderLoc(); if (!l.city) { showToast('請先選擇縣市', '鄉鎮市區需搭配縣市', true); return; } wxRefresh(false); }
-    // 依「縣市＋鄉鎮市區」自動定位：查 Open-Meteo 地名庫，取離該縣市中心最近（60 公里內）的台灣地點；查不到就用縣市中心
+    function wxSetLoc(city, dist, addr) { const c = wxCityCenter(city); storeCond.loc = { city, dist: dist || '', addr: addr || '', lat: c ? c.lat : '', lon: c ? c.lon : '', src: 'city', geoFor: '' }; scSave(); wxRenderLoc(); wxRefresh(false); }
+    function wxSetAddr(v) {
+      const a = String(v || '').trim(); if (!a) return; const o = storeCond.loc || {}; if (a === o.addr) return;
+      const r = twParseAddr(a); if (!r) { showToast('無法從地址辨識縣市', '請在地址開頭寫縣市（例：新竹市東區…），或用下方備用選單', true); return; }
+      wxSetLoc(r.city, r.dist, a); showToast('已辨識區位', `${r.city}${r.dist ? ' ' + r.dist : ''}${navigator.onLine === false ? '｜目前離線，連線後自動精準定位' : ''}`);
+    }
+    function wxSetCity(v) { const o = storeCond.loc || {}; wxSetLoc(v, v === o.city ? (o.dist || '') : '', ''); }
+    function wxSetDist(v) { const l = storeCond.loc || {}; if (!l.city) { showToast('請先選擇縣市', '鄉鎮市區需搭配縣市', true); return; } wxSetLoc(l.city, v, ''); }
+    const wxGeoWant = () => { const l = storeCond.loc || {}; return l.addr ? 'A|' + l.addr : l.dist ? l.city + '|' + l.dist : ''; };
+    const wxGeoPending = () => { const w = wxGeoWant(); return !!w && (storeCond.loc || {}).geoFor !== w; };
+    // 精準定位（需連線）：地址 → OpenStreetMap 地址查詢；查不到改查行政區；都查不到用縣市中心。只採用離縣市中心 60 公里內的結果。
     async function wxGeocode() {
-      const l = storeCond.loc || {}, c = wxCityCenter(l.city); if (!c || !l.dist) return;
-      const want = l.city + '|' + l.dist; if (l.geoFor === want) return;
+      const l = storeCond.loc || {}, c = wxCityCenter(l.city), want = wxGeoWant(); if (!c || !want || l.geoFor === want) return;
       if (navigator.onLine === false) return;
-      const base = l.dist.replace(/\s+/g, ''), names = Array.from(new Set([base, base.replace(/[市區鄉鎮]$/, '')])).filter(x => x.length >= 1);
       const dist = (a, b) => { const k = Math.PI / 180, x = (b.lon - a.lon) * Math.cos((a.lat + b.lat) / 2 * k), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
       let best = null, reached = false;
-      for (const nm of names) {
-        try {
-          const j = await wxGet(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nm)}&count=20&language=zh&countryCode=TW&format=json`); reached = true;
-          (j.results || []).forEach(r => { if (r.country_code && r.country_code !== 'TW') return; const d = dist(c, { lat: r.latitude, lon: r.longitude }); if (d <= 60 && (!best || d < best.d)) best = { d, lat: r.latitude, lon: r.longitude }; });
-        } catch {}
-        if (best) break;
+      const take = (lat, lon, src) => { const d = dist(c, { lat, lon }); if (d <= 60 && (!best || (src === best.src && d < best.d))) best = { d, lat, lon, src }; };
+      if (l.addr) {
+        const a = twNorm(l.addr), tries = Array.from(new Set([a, a.replace(/\d+(之\d+)?號.*$/, ''), a.replace(/(\d+巷|\d+弄).*$/, '')])).filter(x => x.length >= 4);
+        for (const q of tries) {
+          try { const j = await wxGet(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=tw&limit=5&accept-language=zh-TW&q=${encodeURIComponent(q)}`); reached = true; (j || []).forEach(r => take(+r.lat, +r.lon, 'addr')); } catch {}
+          if (best) break;
+        }
       }
-      if (!reached) return; // 連不上：先用縣市中心，之後再試
-      if (best) { l.lat = +best.lat.toFixed(4); l.lon = +best.lon.toFixed(4); l.src = 'dist'; }
-      else { l.lat = c.lat; l.lon = c.lon; l.src = 'city'; showToast('找不到此鄉鎮市區', `改用${l.city}中心的天氣；可檢查名稱是否正確（例：竹北市）`, true); }
+      if (!best && l.dist) {
+        const base = l.dist, names = Array.from(new Set([base, base.replace(/[市區鄉鎮]$/, '')]));
+        for (const nm of names) {
+          try { const j = await wxGet(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nm)}&count=20&language=zh&countryCode=TW&format=json`); reached = true; (j.results || []).forEach(r => { if (!r.country_code || r.country_code === 'TW') take(r.latitude, r.longitude, 'dist'); }); } catch {}
+          if (best) break;
+        }
+      }
+      if (!reached) return; // 連不上：先用縣市中心，之後自動再試
+      if (best) { l.lat = +best.lat.toFixed(4); l.lon = +best.lon.toFixed(4); l.src = best.src; }
+      else { l.lat = c.lat; l.lon = c.lon; l.src = 'city'; showToast('查不到精準位置', `改用${l.city}中心的天氣；可檢查地址或改用備用選單`, true); }
       l.geoFor = want; scSave(); wxRenderLoc();
     }
     function wxRedraw() { wxStatusText(); try { if (dbState.hourly) syncHourlySection(); } catch {} }
@@ -2821,7 +2850,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function wxPut(j) { const d = j && j.daily; if (!d || !d.time) return; d.time.forEach((t, i) => { const c = d.weather_code?.[i]; if (c == null) return; wxCache.days[t] = { c, tx: d.temperature_2m_max?.[i] != null ? Math.round(d.temperature_2m_max[i]) : null, tn: d.temperature_2m_min?.[i] != null ? Math.round(d.temperature_2m_min[i]) : null, p: d.precipitation_sum?.[i] != null ? Math.round(d.precipitation_sum[i] * 10) / 10 : null }; }); }
     async function wxEnsure(groups, manual) {
       if (wxBusy) return;
-      if (storeCond.loc?.dist && storeCond.loc.geoFor !== storeCond.loc.city + '|' + storeCond.loc.dist) { wxBusy = true; try { await wxGeocode(); } finally { wxBusy = false; } }
+      if (wxGeoPending() && navigator.onLine !== false) { wxBusy = true; try { await wxGeocode(); } finally { wxBusy = false; } }
       const loc = wxLoc(); if (!loc) return;
       if (wxCache.loc !== loc.key) { wxCache = { loc: loc.key, days: {}, at: '' }; wxSaveCache(); }
       const today = wxTodayTW().iso, need = new Set(), all = new Set();
@@ -2845,6 +2874,10 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     window.addEventListener('online', () => { wxFailedFor = ''; if (wxStatus === 'offline') wxStatus = 'idle'; wxEnsure(dbState.hourly?.hourlyGroups || []); });
     window.addEventListener('offline', () => { wxStatus = 'offline'; wxStatusText(); });
+    // 離線時沒抓到的天氣／定位：恢復連線、回到畫面、或每 60 秒檢查一次，自動重抓並存到本機
+    function wxRetry() { if (wxBusy || navigator.onLine === false || !wxLoc()) return; if (wxStatus === 'offline' || wxGeoPending() || wxFailedFor) { wxFailedFor = ''; if (wxStatus === 'offline') wxStatus = 'idle'; wxEnsure(dbState.hourly?.hourlyGroups || []).then(() => { if (!wxBusy) { wxRedraw(); try { wxRenderLoc(); } catch {} } }); } }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wxRetry(); });
+    setInterval(wxRetry, 60000);
 
     // ==================== 開發者模式（問卷模式鎖定）====================
     // 未輸入密碼＝問卷模式：隱藏匯入／資料庫／示範資料，門檻、店鋪條件、診斷警戒線只能看不能改。
@@ -2854,6 +2887,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     const devOn = () => document.body.classList.contains('dev-on');
     function devApply(on) {
       document.body.classList.toggle('dev-on', !!on);
+      try { wxRenderLoc(); } catch {}
       try { on ? sessionStorage.setItem(DEV_SES_KEY, '1') : sessionStorage.removeItem(DEV_SES_KEY); } catch {}
       if (!on) { const a = document.activeElement; if (a && a.closest && a.closest('.dev-lock')) a.blur(); const cur = document.querySelector('[id^="page-"]:not(.hidden)'); if (cur && (cur.id === 'page-import' || cur.id === 'page-db-center')) switchPage('overview'); }
     }
@@ -3077,6 +3111,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         saveActiveIdsToStorage();
         if (pack.alert) { alertThresholdPct = +pack.alert.pct || alertThresholdPct; alertOverrides = pack.alert.ov || {}; alSave(); }
         if (pack.storeCond && pack.storeCond.basic) { storeCond = pack.storeCond; if (!storeCond.loc) storeCond.loc = { city: '', dist: '', lat: '', lon: '' }; scSave(); try { renderStoreCond(); } catch {} }
+        if (pack.wx && pack.wx.loc && pack.wx.days) { const lk = wxLoc()?.key; if (lk === pack.wx.loc) { if (wxCache.loc !== lk) wxCache = { loc: lk, days: {}, at: '' }; Object.entries(pack.wx.days).forEach(([k, v]) => { if (!wxCache.days[k]) wxCache.days[k] = v; }); if (!wxCache.at) wxCache.at = pack.wx.at || ''; wxSaveCache(); } }
         if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc; if (pack.items && pack.items.groups) { imData = pack.items; imSave(); } if (pack.friendly) { ffData = { rate: +pack.friendly.rate || 30, total: pack.friendly.total ?? null, groups: pack.friendly.groups || {}, inv: pack.friendly.inv || null }; ffSave(); ffApplyToDx(); }
         try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true;
         await refreshStateFromDB();
