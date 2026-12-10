@@ -3157,8 +3157,9 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       const orig = S(x => x.orig), disc = S(x => x.disc), sale = orig - disc, freshSales = both.reduce((a, x) => a + x.fresh, 0), wasteBase = bw.reduce((a, x) => a + x.waste, 0);
       const hrs = Array(24).fill(0); let hasH = false; rows.forEach(x => { if (x.hrs) { hasH = true; x.hrs.forEach((v, i) => { hrs[i] += v; }); } });
       // 品名 → 品群（依〈品項進銷廢〉單品清單）；品群占比／去化率用「有品名資料的那幾天」同日品群銷售與廢棄
-      const L = imIndex(), byG = {}, unm = {}, hits = {}, nDays = rows.filter(x => x.items).map(x => x.k); let mappedQ = 0, nameQ = 0;
+      const L = imIndex(), byG = {}, unm = {}, outS = {}, hits = {}, nDays = rows.filter(x => x.items).map(x => x.k); let mappedQ = 0, nameQ = 0;
       rows.forEach(x => Object.entries(x.items || {}).forEach(([nm, v]) => { nameQ += v.qty; const m = L.length ? imMatch(nm, L) : null;
+        if (m && m.out) { const u = outS[nm] || (outS[nm] = { qty: 0, orig: 0 }); u.qty += v.qty; u.orig += v.orig; return; }
         if (!m) { const u = unm[nm] || (unm[nm] = { qty: 0, orig: 0 }); u.qty += v.qty; u.orig += v.orig; return; }
         mappedQ += v.qty; const gc = imCode(m.g), G = byG[gc] || (byG[gc] = { qty: 0, orig: 0, disc: 0 }); G.qty += v.qty; G.orig += v.orig; G.disc += v.disc;
         const h = hits[m.it.code] || (hits[m.it.code] = { qty: 0, orig: 0, disc: 0, names: [], approx: false }); h.qty += v.qty; h.orig += v.orig; h.disc += v.disc; if (!h.names.includes(nm)) h.names.push(nm); if (m.sc < 0.98) h.approx = true; }));
@@ -3167,7 +3168,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         if (!nDays.length || !haveG.has(code)) return { ...x, disc: null, mapped: false, waste: gw };
         const o2 = G ? G.orig : 0, d2 = G ? G.disc : 0, sale = o2 - d2;
         return { ...x, mapped: true, disc: d2, orig: o2, sale, qty: G ? G.qty : 0, waste: gw, share: gs ? sale / gs * 100 : null, conv: o2 > 0 && gw != null ? o2 / (o2 + gw) * 100 : null }; });
-      return { r, mode: 'invoice', rows, days: rows.length, disc, orig, sale, tx: S(x => x.tx), qty: S(x => x.qty), freshSales, wasteBase, share: freshSales > 0 ? both.reduce((a, x) => a + x.sale, 0) / freshSales * 100 : null, conv: bw.length ? bw.reduce((a, x) => a + x.orig, 0) / (bw.reduce((a, x) => a + x.orig, 0) + wasteBase) * 100 : null, hrs: hasH ? hrs : null, g, realRate: orig > 0 ? disc / orig * 100 : null, nameDays: nDays.length, nameQ, mappedQ, unmatched: Object.entries(unm).sort((a, b) => b[1].qty - a[1].qty || b[1].orig - a[1].orig), hits, imGroups: L.length ? haveG.size : 0 };
+      return { r, mode: 'invoice', rows, days: rows.length, disc, orig, sale, tx: S(x => x.tx), qty: S(x => x.qty), freshSales, wasteBase, share: freshSales > 0 ? both.reduce((a, x) => a + x.sale, 0) / freshSales * 100 : null, conv: bw.length ? bw.reduce((a, x) => a + x.orig, 0) / (bw.reduce((a, x) => a + x.orig, 0) + wasteBase) * 100 : null, hrs: hasH ? hrs : null, g, realRate: orig > 0 ? disc / orig * 100 : null, nameDays: nDays.length, nameQ, mappedQ, outScope: Object.entries(outS), unmatched: Object.entries(unm).sort((a, b) => b[1].qty - a[1].qty || b[1].orig - a[1].orig), hits, imGroups: L.length ? haveG.size : 0 };
     }
     function ffCalc() {
       { const iv = ffInvCalc(); if (iv) return iv; }
@@ -3210,7 +3211,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         if (hb) { if (!iv || !iv.hrs) hb.innerHTML = ''; else { const mx = Math.max(...iv.hrs, 1), first = iv.hrs.findIndex(v => v > 0); hb.innerHTML = `<p class="text-sm font-bold text-slate-700 mt-2 mb-1">友善食光交易時段分布（筆數）${first >= 0 ? `<span class="font-normal text-slate-500">｜最早 ${String(first).padStart(2, '0')} 時起</span>` : ''}</p><div style="display:flex;align-items:flex-end;gap:3px;height:90px">${iv.hrs.map((v, h) => `<div title="${h} 時：${v} 筆" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:10px;color:#92400e">${v || ''}</span><div style="width:100%;height:${Math.round(v / mx * 70)}px;background:${v ? '#f59e0b' : '#f1f5f9'};border-radius:3px 3px 0 0;min-height:2px"></div></div>`).join('')}</div><div style="display:flex;gap:3px;font-size:10px;color:#94a3b8">${iv.hrs.map((_, h) => `<span style="flex:1;text-align:center">${h % 3 === 0 ? h : ''}</span>`).join('')}</div>`; } }
       }
       { const ub = $('ff-unmatched'); if (ub) { if (c.mode !== 'invoice') ub.innerHTML = ''; else if (!c.nameDays) ub.innerHTML = '<p class="text-slate-500 mt-2">品群拆分需要品名：請重新匯入友善食光報表（新版會讀取「友善食光商品」欄）。</p>'; else if (!c.imGroups) ub.innerHTML = `<p class="text-slate-500 mt-2">已讀到 ${c.nameQ} 件的品名，但還沒有〈📦 品項進銷廢〉單品清單，無法對應品群。</p>`;
-        else ub.innerHTML = `<p class="mt-2 text-slate-600">品名對應：<b>${c.mappedQ}／${c.nameQ} 件</b>已依〈📦 品項進銷廢〉單品清單對應到品群（目前有單品清單的品群：${c.imGroups} 個）。品群占比與去化率 = 同日該品群的銷售與廢棄。</p>` + (c.unmatched.length ? `<details class="mt-1"><summary class="cursor-pointer text-amber-700 font-semibold">尚未對應 ${c.unmatched.length} 種品名（${c.unmatched.reduce((a, z) => a + z[1].qty, 0)} 件）</summary><p class="text-xs text-slate-500 mt-1 leading-relaxed">${c.unmatched.map(([n, v]) => `${escapeHtml(n)}×${v.qty}`).join('、')}</p></details>` : ''); } }
+        else ub.innerHTML = `<p class="mt-2 text-slate-600">品名對應：<b>${c.mappedQ}／${c.nameQ} 件</b>已依〈📦 品項進銷廢〉單品清單對應到品群（目前有單品清單的品群：${c.imGroups} 個）。品群占比與去化率 = 同日該品群的銷售與廢棄。</p>` + (c.outScope && c.outScope.length ? `<p class="text-xs text-slate-500 mt-1">不在本次 14 個品群統計範圍（${c.outScope.reduce((a, z) => a + z[1].qty, 0)} 件，不列入品群）：${c.outScope.map(([n, v]) => `${escapeHtml(n)}×${v.qty}`).join('、')}</p>` : '') + (c.unmatched.length ? `<details class="mt-1"><summary class="cursor-pointer text-amber-700 font-semibold">尚未對應 ${c.unmatched.length} 種品名（${c.unmatched.reduce((a, z) => a + z[1].qty, 0)} 件）</summary><p class="text-xs text-slate-500 mt-1 leading-relaxed">${c.unmatched.map(([n, v]) => `${escapeHtml(n)}×${v.qty}`).join('、')}</p></details>` : ''); } }
       $('ff-kpis').innerHTML = c.disc == null ? '<p class="text-sm text-slate-400 col-span-4">尚未輸入折價金額</p>' :
         k('友善食光銷售（實收）', money(c.sale), c.mode === 'invoice' ? `發票管理 ${c.days} 天：原價 − 折扣` : `折價 $${Math.round(c.disc).toLocaleString()} ×（1−${c.r}）÷ ${c.r}`) + k('友善食光原價金額', money(c.orig), c.mode === 'invoice' ? `${c.tx} 筆交易、${c.qty} 件` : `折價金額 ÷ ${c.r}`)
         + k('占鮮食銷售比', pct(c.share), c.freshSales ? `÷ 鮮食銷售 $${Math.round(c.freshSales).toLocaleString()}（${c.mode === 'invoice' ? `同 ${c.days} 天` : '期間'}）` : '缺鮮食銷售資料') + k('去化率 a（估）', pct(c.conv), '原價 ÷（原價＋廢棄）');
@@ -3256,8 +3257,11 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     const imWave = (v) => (String(v).match(/^(一配|二配)/) || [])[1] || '';
     function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => { if (/冷凍/.test(it.note || '')) return; L.push({ it, g: G.name, n: it.name.replace(/[（(].*$/, '') }); })); return L; }
     // 發票品名常被截在 8 字左右：先比開頭，再允許少數字不同（如 蟹澤／饕澤、藜／麥），配送波次不同不對應
+    // 使用者確認過的發票品名對應（12/10 21:28）：值為商品代號；OUT = 不在本次統計範圍的品群（如炸物）
+    const IM_ALIAS = { '二配蜂蜜雪花蛋糕': '1342286', '二配雙重芝士抹': '0623065', '二配綿滑香草夾': '1537221', '二配絲滑香草夾': '1537221', '二配滿滿奶露紅': '1585983', '二配手工拉絲麵': '1970174', '青辣椒檸檬皮香': '1581620', '壹號醬泡菜變態': '1557061', '二配川味麻辣燙': '1567513', '冰心可可歐蕾蛋': '1558421', '椒鹽大雞排': 'OUT', '韓式蒜味炸雞': 'OUT' };
     function imMatch(raw, L) {
-      const n = imNorm(raw); if (n.length < 3) return null; const w = imWave(n), nb = n.replace(/^(一配|二配)/, ''); let best = null;
+      const n = imNorm(raw); if (n.length < 3) return null;
+      if (IM_ALIAS[n]) { if (IM_ALIAS[n] === 'OUT') return { out: true }; const c = L.find(z => z.it.code === IM_ALIAS[n]); if (c) return { ...c, sc: 1, alias: true }; } const w = imWave(n), nb = n.replace(/^(一配|二配)/, ''); let best = null;
       L.forEach(c => { const cw = imWave(c.n), cb = c.n.replace(/^(一配|二配)/, ''); if (w && cw && w !== cw) return; let sc = 0;
         if (c.n.startsWith(n)) sc = 1; else if (nb.length >= 3 && cb.startsWith(nb)) sc = 0.98;
         else if (nb.length >= 4) { let m = 0; for (let i = 0; i < nb.length; i++) if (cb[i] === nb[i]) m++; if (m / nb.length >= 0.8) sc = 0.95 * m / nb.length; }
