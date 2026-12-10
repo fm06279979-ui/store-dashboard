@@ -3254,7 +3254,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function imPick(n) { imCur = n; qlog('切換品項品群', n); renderItems(); }
     const imNorm = (v) => String(v || '').replace(/^\s*\((即|新|包)\)\s*/, '').replace(/[（(].*$/, '').replace(/\d+$/, '').trim();
     const imWave = (v) => (String(v).match(/^(一配|二配)/) || [])[1] || '';
-    function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => L.push({ it, g: G.name, n: it.name.replace(/[（(].*$/, '') }))); return L; }
+    function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => { if (/冷凍/.test(it.note || '')) return; L.push({ it, g: G.name, n: it.name.replace(/[（(].*$/, '') }); })); return L; }
     // 發票品名常被截在 8 字左右：先比開頭，再允許少數字不同（如 蟹澤／饕澤、藜／麥），配送波次不同不對應
     function imMatch(raw, L) {
       const n = imNorm(raw); if (n.length < 3) return null; const w = imWave(n), nb = n.replace(/^(一配|二配)/, ''); let best = null;
