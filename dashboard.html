@@ -522,6 +522,10 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           <div class="flex items-center gap-2 min-w-0"><span>🏪</span><span class="truncate">店鋪條件設定</span></div>
           <span class="text-[10px] bg-teal-100 text-teal-700 font-bold px-1.5 py-0.5 rounded shrink-0" style="background:#ccfbf1;color:#0f766e">人力·物流</span>
         </button>
+        <button id="nav-friendly" onclick="switchPage('friendly')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 text-sm rounded-lg text-slate-600">
+          <div class="flex items-center gap-2 min-w-0"><span>🏷️</span><span class="truncate">友善食光銷售</span></div>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0" style="background:#fef3c7;color:#b45309">折價</span>
+        </button>
         <button id="nav-smart-diagnosis" onclick="switchPage('smart-diagnosis')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 text-sm rounded-lg text-slate-600">
           <div class="flex items-center gap-2 min-w-0"><span>💡</span><span class="truncate">智能診斷卡(測試)</span></div>
           <span class="text-[10px] bg-purple-100 text-purple-700 font-bold px-1.5 py-0.5 rounded shrink-0">AI</span>
@@ -870,6 +874,37 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       </div>
 
       <!-- 8b. 店鋪條件設定（店鋪驗證條件：基本條件／人力／物流到店時間） -->
+      <div id="page-friendly" class="dev-lock hidden flex-1 flex-col">
+        <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+          <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded" style="background:#fef3c7;color:#b45309">到期前 7 小時折扣</span><h1 class="text-xl font-bold text-slate-800">友善食光銷售</h1></div><p class="text-xs text-slate-500 mt-0.5">輸入友善食光折價金額，依折價率換算友善食光銷售，並自動帶入智能診斷卡的去化率與占比</p></div>
+        </header>
+        <main class="p-6 space-y-6">
+          <div class="dev-lock-banner items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">🔒 問卷模式：此頁條件已固定，僅供檢視。需要調整時，請在左側「開發者模式」輸入密碼。</div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="font-bold text-slate-800">① 折價率與換算方式</h3>
+            <div class="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-700">
+              <label>友善食光折價率<input id="ff-rate" type="number" min="1" max="90" step="1" class="border border-slate-300 rounded-lg px-3 py-2 font-mono text-right mx-2" style="width:80px" onchange="ffSetRate(this.value)">%</label>
+              <span class="text-slate-500 font-normal" id="ff-rate-note"></span>
+            </div>
+            <div class="text-sm text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-3">
+              <b>換算（每筆友善食光交易都打同一個折價率 r）</b><br>
+              原價金額＝折價金額 ÷ r　｜　<b>友善食光銷售（實收）＝折價金額 ×（1−r）÷ r</b><br>
+              占鮮食銷售比＝友善食光銷售 ÷ 鮮食銷售　｜　去化率 a（估）＝友善食光原價 ÷（友善食光原價＋廢棄金額）<br>
+              <span class="text-slate-400">去化率假設：進入折扣時段的商品，不是以友善食光賣出，就是報廢。</span>
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="font-bold text-slate-800">② 輸入折價金額（期間合計，元）</h3><button onclick="ffClear()" class="text-xs font-semibold border border-slate-200 rounded px-3 py-1.5 text-slate-600 no-print">清除全部</button></div>
+            <p class="text-xs text-slate-400 mb-3">可只填「全店合計」，或逐一品群填寫（品群合計會自動加總取代全店合計）。資料來源：門市後台的友善食光折扣金額報表。</p>
+            <div class="overflow-x-auto" id="ff-table"></div>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-3">③ 換算結果與帶入診斷</h3>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="ff-kpis"></div>
+            <p class="text-sm mt-3" id="ff-apply-note"></p>
+          </div>
+        </main>
+      </div>
       <div id="page-store-conditions" class="dev-lock hidden flex-1 flex-col">
         <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
           <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded" style="background:#ccfbf1;color:#0f766e">店鋪驗證條件</span><h1 class="text-xl font-bold text-slate-800">店鋪條件設定</h1></div><p class="text-xs text-slate-500 mt-0.5">設定門市基本條件、各班人力與物流到店時間；供智能診斷卡「證據查核」與驗證紀錄參照（不改變異常判定規則）</p></div>
@@ -927,7 +962,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between"><div><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider text-blue-600">● 處方診斷卡 #02</span><span class="text-[11px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded">效期節點</span></div><h4 class="text-base font-bold text-slate-800 mb-2" id="card2-title">門市效期節點診斷</h4><p class="text-xs text-slate-600 leading-relaxed" id="card2-body">尚未匯入報表資料。</p></div><div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between"><span>改善週期：</span><span class="font-bold text-slate-400" id="card2-period">--</span></div></div>
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between"><div><div class="flex items-center justify-between mb-3"><span class="text-xs font-bold uppercase tracking-wider text-emerald-600">● 處方診斷卡 #03</span><span class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">損益搶救</span></div><h4 class="text-base font-bold text-slate-800 mb-2">損益挽回試算推演</h4><p class="text-xs text-slate-600 leading-relaxed" id="card3-body">尚未匯入報表資料，無法進行試算推演。</p><div class="mt-3"><span class="text-2xl font-black text-slate-400 font-mono" id="card3-savings">--</span></div></div><div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between"><span>預估毛利助益：</span><span class="font-bold text-slate-400" id="card3-roi">--</span></div></div>
           </div>
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm print:hidden"><div class="flex items-start gap-3"><span class="text-lg">🏷️</span><div><h4 class="text-xs font-bold text-slate-800">友善食光（到期前 7 小時 7 折）參數</h4><p class="text-[11px] text-slate-500">依 Buisman et al. (2020)：7 折會提高即期品拿取比例 a。請填入門市實際數據（留空＝不做 7 折判斷），系統用來區分「全時段滯銷」與「7 折時段轉化失效」，並偵測過度依賴折扣的「偽健康」。</p></div></div><div class="flex flex-wrap items-center gap-4 mt-3 text-xs font-semibold text-slate-700"><label>去化率 a（7 折時段售出 ÷ 進入 7 折時段庫存）<input id="dx-disc-conv" type="number" min="0" max="100" placeholder="未填" onchange="onDiscChange()" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:70px;margin:0 4px 0 6px">%</label><label>7 折銷售占鮮食總銷量<input id="dx-disc-share" type="number" min="0" max="100" placeholder="未填" onchange="onDiscChange()" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:70px;margin:0 4px 0 6px">%</label></div><p id="dx-disc-note" class="text-xs mt-2 text-slate-500">尚未填寫，不做 7 折判斷。</p></div>
+          <div class="dev-lock bg-white p-4 rounded-xl border border-slate-200 shadow-sm print:hidden"><div class="flex items-start gap-3"><span class="text-lg">🏷️</span><div><h4 class="text-xs font-bold text-slate-800">友善食光（到期前 7 小時 7 折）參數</h4><p class="text-[11px] text-slate-500">依 Buisman et al. (2020)：7 折會提高即期品拿取比例 a。請填入門市實際數據（留空＝不做 7 折判斷；在左側「🏷️ 友善食光銷售」輸入折價金額會自動換算帶入），系統用來區分「全時段滯銷」與「7 折時段轉化失效」，並偵測過度依賴折扣的「偽健康」。</p></div></div><div class="flex flex-wrap items-center gap-4 mt-3 text-xs font-semibold text-slate-700"><label>去化率 a（7 折時段售出 ÷ 進入 7 折時段庫存）<input id="dx-disc-conv" type="number" min="0" max="100" placeholder="未填" onchange="onDiscChange()" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:70px;margin:0 4px 0 6px">%</label><label>7 折銷售占鮮食總銷量<input id="dx-disc-share" type="number" min="0" max="100" placeholder="未填" onchange="onDiscChange()" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:70px;margin:0 4px 0 6px">%</label></div><p id="dx-disc-note" class="text-xs mt-2 text-slate-500">尚未填寫，不做 7 折判斷。</p></div>
           <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 print:hidden"><div style="flex:1;min-width:240px"><p class="text-base font-bold text-amber-900">🎯 問卷任務：請您當評審</p><p class="text-sm text-amber-900 mt-1 leading-relaxed">下方每個超標品群都有一張系統寫好的診斷卡。請看完 ❶～❹ 系統的理由後，判斷 <b>❺ 病因判定</b> 和 <b>❻ 改善建議</b> 對不對——同意就不用改，不同意就用下拉選單改成您的判斷。全部看完後，到本頁最下方匯出 CSV 交回。</p></div><button onclick="qGuideOpen()" class="bg-amber-500 text-white text-sm font-bold px-4 py-2 rounded-lg">🎬 看說明動畫</button></div>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"><div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50"><div><h4 class="text-xs font-bold text-slate-700">📋 超標品群深入診斷清單</h4><span class="text-xs text-slate-400" id="diagnosis-item-status-text">尚無診斷項目</span></div><div class="no-print" style="display:inline-flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden"><button id="dx-view-detail" onclick="setDxView('detail')" style="padding:6px 12px;font-size:.86rem;font-weight:700;background:#1e293b;color:#fff">完整明細</button><button id="dx-view-summary" onclick="setDxView('summary')" style="padding:6px 12px;font-size:.86rem;font-weight:700;background:#fff;color:#334155;border-left:1px solid #cbd5e1">重點摘要</button></div></div><div class="divide-y divide-slate-100" id="diagnosis-item-list"></div></div>
         <div class="bg-white rounded-xl border-2 border-indigo-200 shadow-sm p-5 space-y-3 print:hidden" id="q-panel">
@@ -2925,7 +2960,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       if (!devOn()) { devNeed(); return; }
       if (!dbState.allRecords.length) { showToast('目前沒有資料', '請先匯入報表再匯出問卷資料包', true); return; }
       const recs = dbState.allRecords.map(r => { const { id, ...rest } = r; return { ...rest, __active: dbState.activeIds[r.category] === r.id }; });
-      const pack = { kind: 'store-dashboard-survey-pack', v: 1, created: new Date().toISOString(), records: recs, alert: { pct: alertThresholdPct, ov: alertOverrides }, storeCond, dxTags, dxDisc };
+      const pack = { kind: 'store-dashboard-survey-pack', v: 1, created: new Date().toISOString(), records: recs, alert: { pct: alertThresholdPct, ov: alertOverrides }, storeCond, dxTags, dxDisc, friendly: ffData };
       const stamp = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' })); a.download = `問卷資料包_${stamp}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       showToast('已匯出問卷資料包', `${recs.length} 份報表與目前的門檻、店鋪條件；傳給受訪者，在看板左下角「載入問卷資料包」即可`, false, 7000);
@@ -2996,7 +3031,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         saveActiveIdsToStorage();
         if (pack.alert) { alertThresholdPct = +pack.alert.pct || alertThresholdPct; alertOverrides = pack.alert.ov || {}; alSave(); }
         if (pack.storeCond && pack.storeCond.basic) { storeCond = pack.storeCond; if (!storeCond.loc) storeCond.loc = { city: '', dist: '', lat: '', lon: '' }; scSave(); try { renderStoreCond(); } catch {} }
-        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc;
+        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc; if (pack.friendly) { ffData = { rate: +pack.friendly.rate || 30, total: pack.friendly.total ?? null, groups: pack.friendly.groups || {} }; ffSave(); ffApplyToDx(); }
         try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true;
         await refreshStateFromDB();
         try { const t = alertThresholdPct; if ($('thresholdRange')) $('thresholdRange').value = t; if ($('thresholdInput')) $('thresholdInput').value = t.toFixed(1); setTxt('thresholdDisplay', t.toFixed(1) + '%'); } catch {}
@@ -3018,6 +3053,49 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       qTipT = setTimeout(() => { if (qTipKey !== key) return; const lbl = (chart.data.labels || [])[idx]; const vals = act.map(e => { const d = chart.data.datasets[e.datasetIndex]; const v = d && d.data[e.index]; return `${d ? d.label : ''}=${typeof v === 'object' && v ? JSON.stringify(v) : v}`; }).join('；'); qlog('查看數據', qChartTitle(chart.canvas), Array.isArray(lbl) ? lbl.join(' ') : lbl, vals); }, 600);
     } }); } catch {} }
     window.addEventListener('DOMContentLoaded', () => { if (!qLog.length) qlog('開始填答', '', '', qMeta.sid); setTimeout(qStat, 500); });
+
+    // ==================== 友善食光：折價金額 → 友善食光銷售 ====================
+    const FF_KEY = 'friendly-food-v1';
+    let ffData = (() => { try { const v = JSON.parse(localStorage.getItem(FF_KEY) || 'null'); if (v && typeof v === 'object') return { rate: +v.rate || 30, total: v.total ?? null, groups: v.groups || {} }; } catch {} return { rate: 30, total: null, groups: {} }; })();
+    const ffSave = () => { try { localStorage.setItem(FF_KEY, JSON.stringify(ffData)); } catch {} };
+    function ffCalc() {
+      const r = Math.min(0.9, Math.max(0.01, (+ffData.rate || 30) / 100)), rows = computeAlertRows(), days = recDays(dbState.waste);
+      const sRec = dbState['sales-analysis'] || dbState.sales || dbState['daily-sales'], freshSales = rows.reduce((a, x) => a + (x.sales || 0), 0) || (sRec?.totalValue || 0), wasteAll = dbState.waste?.totalValue || 0;
+      const g = rows.map(x => { const d = ffData.groups[x.name]; if (d == null || d === '') return { ...x, disc: null }; const disc = +d, orig = disc / r, sale = disc * (1 - r) / r; return { ...x, disc, orig, sale, share: x.sales > 0 ? sale / x.sales * 100 : null, conv: (orig + x.waste) > 0 ? orig / (orig + x.waste) * 100 : null }; });
+      const filled = g.filter(x => x.disc != null), gSum = filled.reduce((a, x) => a + x.disc, 0);
+      const disc = filled.length ? gSum : (ffData.total != null && ffData.total !== '' ? +ffData.total : null);
+      if (disc == null) return { r, g, days, disc: null };
+      const orig = disc / r, sale = disc * (1 - r) / r;
+      const wasteBase = filled.length ? filled.reduce((a, x) => a + x.waste, 0) : wasteAll, salesBase = filled.length ? filled.reduce((a, x) => a + (x.sales || 0), 0) : freshSales;
+      return { r, g, days, disc, orig, sale, fromGroups: filled.length, share: freshSales > 0 ? sale / freshSales * 100 : null, conv: (orig + wasteBase) > 0 ? orig / (orig + wasteBase) * 100 : null, salesBase, wasteBase, freshSales };
+    }
+    // 換算結果自動帶入智能診斷卡的「去化率 a」與「7 折銷售占比」（沒輸入折價金額時不帶入，維持原本手填值）
+    function ffApplyToDx() {
+      const c = ffCalc(); if (c.disc == null) return false;
+      dxDisc.conv = c.conv == null ? null : Math.round(c.conv * 10) / 10; dxDisc.share = c.share == null ? null : Math.round(c.share * 10) / 10;
+      const a = $('dx-disc-conv'), b = $('dx-disc-share'); if (a) a.value = dxDisc.conv ?? ''; if (b) b.value = dxDisc.share ?? ''; return true;
+    }
+    function ffSetRate(v) { const n = parseFloat(v); const o = ffData.rate; ffData.rate = isFinite(n) && n > 0 && n < 100 ? n : 30; ffSave(); qlog('修改友善食光折價率', '', o + '%', ffData.rate + '%'); ffAfterChange(); }
+    function ffSetGroup(i, v) { const r = computeAlertRows()[i]; if (!r) return; const o = ffData.groups[r.name] ?? ''; const n = parseFloat(String(v).replace(/[,$\s]/g, '')); if (isFinite(n) && n >= 0) ffData.groups[r.name] = n; else delete ffData.groups[r.name]; ffSave(); qlog('輸入友善食光折價金額', r.name, o, ffData.groups[r.name] ?? ''); ffAfterChange(); }
+    function ffSetTotal(v) { const o = ffData.total ?? ''; const n = parseFloat(String(v).replace(/[,$\s]/g, '')); ffData.total = isFinite(n) && n >= 0 ? n : null; ffSave(); qlog('輸入友善食光折價金額', '全店合計', o, ffData.total ?? ''); ffAfterChange(); }
+    function ffClear() { if (!confirm('清除所有友善食光折價金額？（智能診斷卡的去化率與占比也會一起清空）')) return; ffData = { rate: ffData.rate, total: null, groups: {} }; ffSave(); dxDisc.conv = null; dxDisc.share = null; ['dx-disc-conv', 'dx-disc-share'].forEach(id => { if ($(id)) $(id).value = ''; }); qlog('清除友善食光折價金額', ''); ffAfterChange(); }
+    function ffAfterChange() { ffApplyToDx(); renderFriendly(); try { renderSmartDiagnosisCards(); } catch {} }
+    function renderFriendly() {
+      if (!$('ff-table')) return; const c = ffCalc(), money = (v) => v == null ? '--' : aggMoney(v, c.days), pct = (v) => v == null ? '--' : v.toFixed(1) + '%';
+      $('ff-rate').value = ffData.rate; setTxt('ff-rate-note', `＝ 售價打 ${(100 - ffData.rate) / 10} 折（全家友善食光常見為 7 折，即折價率 30%）`);
+      const inp = (val, on) => `<input type="text" inputmode="decimal" value="${val == null ? '' : val}" placeholder="未填" onchange="${on}" class="border border-slate-300 rounded px-2 py-1 font-mono text-right" style="width:110px">`;
+      const th = 'padding:8px 10px;text-align:right;white-space:nowrap', td = 'padding:6px 10px;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap';
+      $('ff-table').innerHTML = !c.g.length ? '<p class="text-sm text-slate-400 py-6 text-center">請先匯入「廢棄」表（品群清單由廢棄表帶出）</p>' :
+        `<table style="width:100%;border-collapse:collapse;font-size:.92rem"><thead><tr style="background:#f8fafc;color:#475569"><th style="padding:8px 10px;text-align:left">品群</th><th style="${th}">折價金額（期間合計）</th><th style="${th}">友善食光銷售（${aggWord()}）</th><th style="${th}">占該品群銷售</th><th style="${th}">去化率 a（估）</th><th style="${th}">廢棄（${aggWord()}）</th></tr></thead><tbody>`
+        + c.g.map((x, i) => `<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 10px;font-weight:600;color:#334155;white-space:nowrap">${escapeHtml(x.name)}</td><td style="${td}">${inp(x.disc, `ffSetGroup(${i},this.value)`)}</td><td style="${td}">${x.disc == null ? '--' : money(x.sale)}</td><td style="${td}">${pct(x.share)}</td><td style="${td};${x.conv != null && x.conv < 50 ? 'color:#e11d48;font-weight:700' : ''}">${pct(x.conv)}</td><td style="${td}">${money(x.waste)}</td></tr>`).join('')
+        + `<tr style="border-top:2px solid #cbd5e1;background:#f8fafc"><td style="padding:8px 10px;font-weight:800">全店合計</td><td style="${td}">${c.fromGroups ? `<b>$${Math.round(c.disc).toLocaleString()}</b><div style="font-size:11px;color:#94a3b8;font-family:inherit">由 ${c.fromGroups} 個品群加總</div>` : inp(ffData.total, 'ffSetTotal(this.value)')}</td><td style="${td};font-weight:700">${money(c.sale)}</td><td style="${td};font-weight:700">${pct(c.share)}</td><td style="${td};font-weight:700">${pct(c.conv)}</td><td style="${td}">${money(c.wasteBase ?? dbState.waste?.totalValue)}</td></tr></tbody></table>`;
+      const k = (t, v, d) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-xs font-semibold text-slate-500">${t}</p><p class="text-xl font-black text-slate-800 mt-1">${v}</p><p class="text-[11px] text-slate-400 mt-0.5">${d}</p></div>`;
+      $('ff-kpis').innerHTML = c.disc == null ? '<p class="text-sm text-slate-400 col-span-4">尚未輸入折價金額</p>' :
+        k('友善食光銷售（實收）', money(c.sale), `折價 $${Math.round(c.disc).toLocaleString()} ×（1−${c.r}）÷ ${c.r}`) + k('友善食光原價金額', money(c.orig), `折價金額 ÷ ${c.r}`)
+        + k('占鮮食銷售比', pct(c.share), c.freshSales ? `÷ 鮮食銷售 $${Math.round(c.freshSales).toLocaleString()}（期間）` : '缺鮮食銷售資料') + k('去化率 a（估）', pct(c.conv), '原價 ÷（原價＋廢棄）');
+      setTxt('ff-apply-note', c.disc == null ? '未輸入時，智能診斷卡沿用手動填寫的去化率與占比（目前' + (dxDisc.conv == null && dxDisc.share == null ? '皆未填，不做 7 折判斷' : `去化率 ${dxDisc.conv ?? '--'}%、占比 ${dxDisc.share ?? '--'}%`) + '）。'
+        : `✅ 已自動帶入智能診斷卡：去化率 a ${dxDisc.conv ?? '--'}%、7 折銷售占鮮食總銷量 ${dxDisc.share ?? '--'}%。去化率 < 50% 的超標品群會判為「7 折轉化失效」；占比 ≥ 35% 會出現「偽健康警報」。`);
+    }
 
     // ==================== 店鋪條件設定（店鋪驗證條件）====================
     const SC_KEY = 'store-cond-v1';
@@ -3151,6 +3229,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     function onDiagSliderInput(val) { alertThresholdPct = parseFloat(val); alSave(); setTxt('diagSliderVal', alertThresholdPct.toFixed(1) + '%'); renderSmartDiagnosisCards(); renderAlertThresholdTable(); }
     function renderSmartDiagnosisCards() {
+      try { if (ffCalc().disc != null) ffApplyToDx(); } catch {}
       const rec = dbState.waste, banner = $('diagnosis-banner'), avatar = $('diagnosis-avatar-badge'), lTag = $('diagnosis-level-tag'), listC = $('diagnosis-item-list');
       setTxt('diagSliderVal', alertThresholdPct.toFixed(1) + '%'); setTxt('diagnosis-threshold-tag', `預設警戒線：${alertThresholdPct.toFixed(1)}%（含個別調整）`); { const ds = document.querySelector('#page-smart-diagnosis input[type=range]'); if (ds) ds.value = alertThresholdPct; }
       if (!rec || !rec.items.length) {
@@ -3251,7 +3330,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         switchPage('overview'); showToast('示範資料已載入', '以上皆為虛構數字（11 月 30 天、9 品群），可直接逐頁展示。');
       } catch (e) { showToast('載入失敗', String(e?.message || e), true); }
     }
-    const PAGE_NAMES = { 'overview': '總覽儀表板', 'db-center': '報表資料庫中心', 'import': '匯入頁', 'month-view': '廢棄總覽', 'daily-sales-view': '日商分析', 'customer-traffic': SECTION_NAME.traffic, 'sales-analysis': SECTION_NAME.sales, 'cross-analysis': '綜合跨表分析', 'alert-settings': '異常指標判斷設定', 'store-conditions': '店鋪條件設定', 'smart-diagnosis': '智能診斷卡', 'waste': '廢棄時序列', 'hourly-overview': SECTION_NAME.hourly, 'hourly-detail': SECTION_NAME.hourly };
+    const PAGE_NAMES = { 'overview': '總覽儀表板', 'db-center': '報表資料庫中心', 'import': '匯入頁', 'month-view': '廢棄總覽', 'daily-sales-view': '日商分析', 'customer-traffic': SECTION_NAME.traffic, 'sales-analysis': SECTION_NAME.sales, 'cross-analysis': '綜合跨表分析', 'alert-settings': '異常指標判斷設定', 'store-conditions': '店鋪條件設定', 'friendly': '友善食光銷售', 'smart-diagnosis': '智能診斷卡', 'waste': '廢棄時序列', 'hourly-overview': SECTION_NAME.hourly, 'hourly-detail': SECTION_NAME.hourly };
     function exportFromSettings(kind) {
       const back = window.__lastPage || 'overview'; switchPage(back);
       setTimeout(() => { kind === 'png' ? exportPagePNG() : exportPagePDF(); }, 700);
@@ -3282,13 +3361,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function switchPage(target, explicitSubNavId) {
       try { const nm = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[target]) || target, sub = explicitSubNavId && document.getElementById(explicitSubNavId) ? qNavText(document.getElementById(explicitSubNavId)) : ''; if (sub === nm) sub = ''; qCurPage = sub ? `${nm}／${sub}` : nm; const last = qLog[qLog.length - 1]; if (typeof qlog === 'function' && !(last && last.type === '瀏覽頁面' && last.target === qCurPage && Date.now() - new Date(last.t).getTime() < 3000)) qlog('瀏覽頁面', qCurPage); } catch {}
       if ((target === 'db-center' || target === 'import') && !devOn()) { devNeed(); target = 'overview'; explicitSubNavId = undefined; }
-      const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
+      const pageMap = { 'overview':'page-overview','db-center':'page-db-center','import':'page-import','month-view':'page-month-view','daily-sales-view':'page-daily-sales','customer-traffic':'page-customer-traffic','sales-analysis':'page-sales-analysis','cross-analysis':'page-cross-analysis','alert-settings':'page-alert-settings','store-conditions':'page-store-conditions','friendly':'page-friendly','system-settings':'page-system-settings','smart-diagnosis':'page-smart-diagnosis','waste':'page-waste','hourly-overview':'page-hourly-overview','hourly-detail':'page-hourly-detail' };
       if (target !== 'system-settings') window.__lastPage = target === 'hourly-detail' ? 'hourly-overview' : target;
       else setTimeout(() => { const el = document.getElementById('export-target-name'); if (el) el.innerText = (typeof PAGE_NAMES !== 'undefined' && PAGE_NAMES[window.__lastPage]) || '總覽儀表板'; }, 0);
       Object.values(pageMap).forEach(pid => { const el = $(pid); if (el) el.classList.add('hidden'); });
       document.querySelectorAll('.nav-btn, .sub-nav-btn').forEach(b => b.classList.remove('active'));
       const tEl = $(pageMap[target]); if (tEl) tEl.classList.remove('hidden');
-      const navL = { 'overview':{btn:'nav-overview'},'db-center':{btn:'nav-db-center'},'month-view':{btn:'nav-month-view',parent:'waste'},'daily-sales-view':{btn:'nav-daily-sales-view',parent:'daily-sales'},'customer-traffic':{btn:'nav-customer-traffic',parent:'traffic'},'sales-analysis':{btn:'nav-sales-analysis',parent:'sales'},'cross-analysis':{btn:'nav-cross-analysis',parent:'cross'},'waste':{btn:'nav-waste',parent:'series'},'hourly-overview':{btn:'nav-hourly-overview',parent:'hourly'},'hourly-detail':{btn:'',parent:'hourly'},'alert-settings':{btn:'nav-alert-settings'},'store-conditions':{btn:'nav-store-conditions'},'smart-diagnosis':{btn:'nav-smart-diagnosis'},'system-settings':{btn:'nav-system-settings'} };
+      const navL = { 'overview':{btn:'nav-overview'},'db-center':{btn:'nav-db-center'},'month-view':{btn:'nav-month-view',parent:'waste'},'daily-sales-view':{btn:'nav-daily-sales-view',parent:'daily-sales'},'customer-traffic':{btn:'nav-customer-traffic',parent:'traffic'},'sales-analysis':{btn:'nav-sales-analysis',parent:'sales'},'cross-analysis':{btn:'nav-cross-analysis',parent:'cross'},'waste':{btn:'nav-waste',parent:'series'},'hourly-overview':{btn:'nav-hourly-overview',parent:'hourly'},'hourly-detail':{btn:'',parent:'hourly'},'alert-settings':{btn:'nav-alert-settings'},'store-conditions':{btn:'nav-store-conditions'},'friendly':{btn:'nav-friendly'},'smart-diagnosis':{btn:'nav-smart-diagnosis'},'system-settings':{btn:'nav-system-settings'} };
       if (explicitSubNavId) {
         const sb = $(explicitSubNavId); if (sb) sb.classList.add('active');
         const pMap = { 'nav-import-waste':'waste','nav-import-daily-sales':'daily-sales','nav-import-traffic':'traffic','nav-import-sales':'sales','nav-import-sales-analysis':'sales','nav-import-cross':'cross','nav-import-series':'series','nav-import-hourly':'hourly' };
@@ -3298,6 +3377,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         if (navL[target].parent) openSubmenu(navL[target].parent);
       }
       if (target === 'store-conditions') renderStoreCond();
+      if (target === 'friendly') renderFriendly();
       setTimeout(() => { Object.values(chartInstances).forEach(c => { try { c.resize(); } catch {} }); }, 40);
     }
 
