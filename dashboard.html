@@ -3302,9 +3302,9 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     }
     function imClear() { if (!Object.keys(imData.groups).length) return; if (!confirm('清除所有品項進銷廢資料？')) return; imData = { groups: {} }; imSave(); qlog('清除品項進銷廢', ''); renderItems(); try { ffAfterChange(); } catch {} }
     function imPick(n) { imCur = n; qlog('切換品項品群', n); renderItems(); }
-    const imNorm = (v) => String(v || '').replace(/^\s*\((即|新|包)\)\s*/, '').replace(/[（(].*$/, '').replace(/\d+$/, '').trim();
+    const imNorm = (v) => String(v || '').replace(/^\s*\((即|新|包)\)\s*/, '').replace(/^\s*[（(]區[）)]\s*/, '').replace(/[（(].*$/, '').replace(/\d+$/, '').trim();
     const imWave = (v) => (String(v).match(/^(一配|二配)/) || [])[1] || '';
-    function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => { if (/冷凍/.test(it.note || '')) return; L.push({ it, g: G.name, n: it.name.replace(/[（(].*$/, '') }); })); return L; }
+    function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => { if (/冷凍/.test(it.note || '')) return; L.push({ it, g: G.name, n: it.name.replace(/^\s*[（(]區[）)]\s*/, '').replace(/[（(].*$/, '') }); })); return L; }
     // 發票品名常被截在 8 字左右：先比開頭，再允許少數字不同（如 蟹澤／饕澤、藜／麥），配送波次不同不對應
     // 使用者確認過的發票品名對應（12/10 21:28、21:35、21:41；發票品名經 AI 辨識可能有錯字，新日期匯入後要檢查「近似對應」與「尚未對應」）：值為商品代號；OUT = 不在本次統計範圍的品群（如炸物）
     const IM_ALIAS = { '二配蜂蜜雪花蛋糕': '1342286', '二配雙重芝士抹': '0623065', '二配綿滑香草夾': '1537221', '二配絲滑香草夾': '1537221', '二配滿滿奶露紅': '1585983', '二配手工拉絲麵': '1970174', '青辣椒檸檬皮香': '1581620', '壹號醬泡菜變態': '1557061', '二配川味麻辣燙': '1567513', '冰心可可歐蕾蛋': '1558421', '煙燻風味嫩雞胸': '1587294', '經典德腸三明治': '1444240', '一配椒鹽檸檬雞': '1452463', '一配蟹澤鮭魚肚': '1123941', '和風海陸豆腐鍋': '1585288', '一配熊本藜味噌': '1567436', '椒鹽大雞排': 'OUT', '韓式蒜味炸雞': 'OUT' };
