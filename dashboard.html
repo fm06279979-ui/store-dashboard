@@ -3232,7 +3232,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         const H = rows[hi].map(c => String(c || '')), col = (re) => H.findIndex(c => re.test(c)), idx = (re) => H.map((c, i) => re.test(c) ? i : -1).filter(i => i >= 0);
         const cG = col(/品群/), cS = col(/子分類|配次/), cC = col(/代號/), cN = col(/名稱/), cR = col(/備註/), ins = idx(/進貨/), sls = idx(/銷售/), wst = idx(/廢棄/);
         rows.slice(hi + 1).forEach(x => {
-          const code = String(x[cC] ?? '').trim(), name = String(x[cN] ?? '').trim(); if (!/^\d+$/.test(code) || !name) return;
+          const code = String(x[cC] ?? '').trim(), name = String(x[cN] ?? '').trim(); if (!/^\d[0-9A-Za-z]*$/.test(code) || !name) return;
           const gname = (cG >= 0 ? String(x[cG] ?? '').trim() : '') || '未分品群', G = out[gname] || (out[gname] = { name: gname, subs: [], items: [] }), v = (a, k) => a[k] != null ? ffNum(x[a[k]]) : null;
           const rec = { code, name: name.replace(/（小計）$/, ''), sub: cS >= 0 ? String(x[cS] ?? '').trim() : '', in: v(ins, 0), sales: v(sls, 0), waste: v(wst, 0), pin: v(ins, 1), psales: v(sls, 1), pwaste: v(wst, 1), note: cR >= 0 ? String(x[cR] ?? '').trim() : '' };
           (code.length <= 3 ? G.subs : G.items).push(rec);
