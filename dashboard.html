@@ -876,7 +876,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       <!-- 8b. 店鋪條件設定（店鋪驗證條件：基本條件／人力／物流到店時間） -->
       <div id="page-friendly" class="dev-lock hidden flex-1 flex-col">
         <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
-          <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded" style="background:#fef3c7;color:#b45309">到期前 7 小時折扣</span><h1 class="text-xl font-bold text-slate-800">友善食光銷售</h1></div><p class="text-xs text-slate-500 mt-0.5">輸入友善食光折價金額，依折價率換算友善食光銷售，並自動帶入智能診斷卡的去化率與占比</p></div>
+          <div><div class="flex items-center gap-2"><span class="text-xs font-bold px-2 py-0.5 rounded" style="background:#fef3c7;color:#b45309">到期前 7 小時折扣</span><h1 class="text-xl font-bold text-slate-800">友善食光銷售</h1></div><p class="text-xs text-slate-500 mt-0.5">匯入發票管理的友善食光報表（或手動輸入折價金額），依折價率判斷友善食光銷售，並自動帶入智能診斷卡</p></div>
         </header>
         <main class="p-6 space-y-6">
           <div class="dev-lock-banner items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">🔒 問卷模式：此頁條件已固定，僅供檢視。需要調整時，請在左側「開發者模式」輸入密碼。</div>
@@ -893,13 +893,20 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
               <span class="text-slate-400">去化率假設：進入折扣時段的商品，不是以友善食光賣出，就是報廢。</span>
             </div>
           </div>
-          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="font-bold text-slate-800">② 輸入折價金額（期間合計，元）</h3><button onclick="ffClear()" class="text-xs font-semibold border border-slate-200 rounded px-3 py-1.5 text-slate-600 no-print">清除全部</button></div>
+          <div class="bg-white p-6 rounded-xl border-2 border-amber-200 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-bold text-slate-800">② 匯入友善食光報表（資料來源：發票管理）</h3><p class="text-xs text-slate-500 mt-0.5">讀取「友善食光折扣報表」.xlsx 的每日「交易明細」分頁：逐筆檢查「友善食光折扣 ÷ 商品原價」是否等於折價率（容許四捨五入誤差），符合的才算友善食光交易。可分次匯入，同一天以最新匯入為準。發票號碼、交易序號不會被儲存。</p></div>
+              <div class="flex gap-2 no-print"><label class="text-sm font-semibold bg-amber-500 text-white rounded-lg px-4 py-2" style="cursor:pointer">📥 匯入報表<input type="file" accept=".xlsx,.csv" multiple class="hidden" onchange="ffImportFiles(this.files); this.value=''"></label><button onclick="ffClearInv()" class="text-sm font-semibold border border-slate-200 rounded-lg px-3 py-2 text-slate-600">清除匯入</button></div></div>
+            <p class="text-sm" id="ff-inv-status"></p>
+            <div class="overflow-x-auto" id="ff-inv-days"></div>
+            <div id="ff-inv-hours"></div>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm" id="ff-manual-card">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1"><h3 class="font-bold text-slate-800">③ 手動輸入折價金額（沒有發票管理報表時使用）</h3><button onclick="ffClear()" class="text-xs font-semibold border border-slate-200 rounded px-3 py-1.5 text-slate-600 no-print">清除全部</button></div>
             <p class="text-xs text-slate-400 mb-3">可只填「全店合計」，或逐一品群填寫（品群合計會自動加總取代全店合計）。資料來源：門市後台的友善食光折扣金額報表。</p>
             <div class="overflow-x-auto" id="ff-table"></div>
           </div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 mb-3">③ 換算結果與帶入診斷</h3>
+            <h3 class="font-bold text-slate-800 mb-3">④ 換算結果與帶入診斷</h3>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="ff-kpis"></div>
             <p class="text-sm mt-3" id="ff-apply-note"></p>
           </div>
@@ -1143,7 +1150,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       if (cell.length || row.length) { row.push(cell.trim()); if (row.some(c => c !== '')) rows.push(row); }
       return rows;
     }
-    async function parseXlsxOffline(buf) {
+    async function parseXlsxOffline(buf, allSheets) {
       if (typeof DecompressionStream === 'undefined') throw new Error('瀏覽器不支援離線解壓，請改存 .csv');
       const u8 = new Uint8Array(buf), view = new DataView(buf), dec = new TextDecoder('utf-8'); let eocd = -1;
       for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) { if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
@@ -1187,7 +1194,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         });
         if (rows.length) all.push(rows);
       }
-      return pickBestSheet(all);
+      return allSheets ? all : pickBestSheet(all);
     }
     function pickBestSheet(list) {
       let best = null, bs = -1;
@@ -3056,9 +3063,68 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
 
     // ==================== 友善食光：折價金額 → 友善食光銷售 ====================
     const FF_KEY = 'friendly-food-v1';
-    let ffData = (() => { try { const v = JSON.parse(localStorage.getItem(FF_KEY) || 'null'); if (v && typeof v === 'object') return { rate: +v.rate || 30, total: v.total ?? null, groups: v.groups || {} }; } catch {} return { rate: 30, total: null, groups: {} }; })();
+    let ffData = (() => { try { const v = JSON.parse(localStorage.getItem(FF_KEY) || 'null'); if (v && typeof v === 'object') return { rate: +v.rate || 30, total: v.total ?? null, groups: v.groups || {}, inv: v.inv || null }; } catch {} return { rate: 30, total: null, groups: {} }; })();
     const ffSave = () => { try { localStorage.setItem(FF_KEY, JSON.stringify(ffData)); } catch {} };
+    // ---- 發票管理報表匯入 ----
+    const ffKey = (v) => { const m = String(v || '').match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/) || String(v || '').match(/^(\d{1,2})[-\/](\d{1,2})$/); if (!m) return null; const mm = m.length === 4 ? m[2] : m[1], dd = m.length === 4 ? m[3] : m[2]; return `${String(+mm).padStart(2, '0')}/${String(+dd).padStart(2, '0')}`; };
+    const ffNum = (v) => { const n = parseFloat(String(v ?? '').replace(/[,$\s元]/g, '')); return isFinite(n) ? n : null; };
+    async function ffReadSheets(file) {
+      const buf = await file.arrayBuffer(), lower = file.name.toLowerCase();
+      if (lower.endsWith('.csv')) return [parseCsvBuffer(buf)];
+      if (typeof XLSX !== 'undefined') { const wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: false, raw: false }); return wb.SheetNames.map(sn => XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: false })); }
+      return await parseXlsxOffline(buf, true);
+    }
+    function ffParseSheets(sheets) {
+      const r = (+ffData.rate || 30) / 100, lo = r - 0.06, hi = r + 0.015, days = {}, sumDays = {}; let bad = 0, ok = 0;
+      sheets.forEach(rows => {
+        const hi0 = rows.findIndex(x => { const H = (x || []).map(c => String(c || '')), a = H.findIndex(c => /友善食光商品/.test(c)), b = H.findIndex(c => /商品原價/.test(c)), d = H.findIndex(c => /友善食光折扣/.test(c)); return a >= 0 && b >= 0 && d >= 0 && new Set([a, b, d]).size === 3; });
+        if (hi0 >= 0) {
+          const H = rows[hi0].map(c => String(c || '')), col = (re) => H.findIndex(c => re.test(c));
+          const cD = col(/交易日期|日期/), cT = col(/交易時間|時間/), cQ = col(/友善件數|件數/), cO = col(/商品原價/), cX = col(/友善食光折扣/);
+          rows.slice(hi0 + 1).forEach(x => {
+            const k = ffKey(x[cD]), o = ffNum(x[cO]), d0 = ffNum(x[cX]); if (!k || o == null || d0 == null || o <= 0) return;
+            const disc = Math.abs(d0), rt = disc / o; if (rt < lo || rt > hi) { bad++; return; } ok++;
+            const D = days[k] || (days[k] = { tx: 0, qty: 0, orig: 0, disc: 0, hrs: Array(24).fill(0), src: '明細' });
+            const h = parseInt(String(x[cT] || '').split(':')[0], 10);
+            D.tx++; D.qty += ffNum(x[cQ]) || 1; D.orig += o; D.disc += disc; if (h >= 0 && h < 24) D.hrs[h]++;
+          });
+          return;
+        }
+        const si = rows.findIndex(x => { const H = (x || []).map(c => String(c || '')), a = H.findIndex(c => /交易次數/.test(c)), b = H.findIndex(c => /原價/.test(c)), d = H.findIndex(c => /折扣/.test(c)); return a >= 0 && b >= 0 && d >= 0 && new Set([a, b, d]).size === 3; });
+        if (si >= 0) {
+          const H = rows[si].map(c => String(c || '')), col = (re) => H.findIndex(c => re.test(c)), cT = col(/交易次數/), cQ = col(/件數/), cO = col(/原價/), cX = col(/折扣/);
+          rows.slice(si + 1).forEach(x => { const k = ffKey(x[0]), t = ffNum(x[cT]), o = ffNum(x[cO]), d0 = ffNum(x[cX]); if (!k || !t || !o || d0 == null) return; sumDays[k] = { tx: t, qty: ffNum(x[cQ]) || 0, orig: o, disc: Math.abs(d0), hrs: null, src: '統計表' }; });
+        }
+      });
+      Object.entries(sumDays).forEach(([k, v]) => { if (!days[k]) days[k] = v; });
+      return { days, bad, ok };
+    }
+    async function ffImportFiles(files) {
+      if (!devOn()) { devNeed(); return; }
+      let n = 0, bad = 0, ok = 0, names = [];
+      for (const f of files) {
+        try { const res = ffParseSheets(await ffReadSheets(f)); const ks = Object.keys(res.days); if (!ks.length) { showToast('讀不到友善食光資料', `${f.name}：找不到「交易明細」或有數值的統計表`, true); continue; }
+          ffData.inv = ffData.inv || { days: {} }; ks.forEach(k => { ffData.inv.days[k] = res.days[k]; }); n += ks.length; bad += res.bad; ok += res.ok; names.push(f.name); }
+        catch (e) { showToast('匯入失敗', `${f.name}：${e.message || e}`, true); }
+      }
+      if (!n) return;
+      ffData.inv.file = names.join('、'); ffData.inv.at = new Date().toISOString(); ffData.inv.bad = bad; ffSave();
+      qlog('匯入友善食光報表', names.join('、'), '', `${n} 天`); ffAfterChange();
+      showToast('友善食光報表已匯入', `${n} 天；${ok ? `符合折價率 ${ok} 筆` : '來自統計表'}${bad ? `，${bad} 筆折扣率不符已排除` : ''}`, false, 6000);
+    }
+    function ffClearInv() { if (!ffData.inv) return; if (!confirm('清除已匯入的友善食光報表資料？')) return; ffData.inv = null; ffSave(); qlog('清除友善食光報表', ''); if (ffCalc().disc == null) { dxDisc.conv = null; dxDisc.share = null; ['dx-disc-conv', 'dx-disc-share'].forEach(id => { if ($(id)) $(id).value = ''; }); } ffAfterChange(); }
+    function ffDailyMap(rec) { const m = {}; (rec?.dailyRecords || []).forEach(d => { const k = ffKey(String(d.day).match(/\d{1,2}\/\d{1,2}/)?.[0]); if (k) m[k] = (m[k] || 0) + d.value; }); return m; }
+    function ffInvCalc() {
+      const inv = ffData.inv; if (!inv || !inv.days || !Object.keys(inv.days).length) return null;
+      const r = Math.min(0.9, Math.max(0.01, (+ffData.rate || 30) / 100)), sRec = dbState['sales-analysis'] || dbState.sales, sM = ffDailyMap(sRec), wM = ffDailyMap(dbState.waste);
+      const keys = Object.keys(inv.days).sort(), rows = keys.map(k => { const d = inv.days[k], sale = d.orig - d.disc; return { k, ...d, sale, fresh: sM[k] ?? null, waste: wM[k] ?? null, share: sM[k] ? sale / sM[k] * 100 : null, conv: wM[k] != null ? d.orig / (d.orig + wM[k]) * 100 : null, realRate: d.orig > 0 ? d.disc / d.orig * 100 : null }; });
+      const S = (f) => rows.reduce((a, x) => a + (f(x) || 0), 0), both = rows.filter(x => x.fresh != null), bw = rows.filter(x => x.waste != null);
+      const orig = S(x => x.orig), disc = S(x => x.disc), sale = orig - disc, freshSales = both.reduce((a, x) => a + x.fresh, 0), wasteBase = bw.reduce((a, x) => a + x.waste, 0);
+      const hrs = Array(24).fill(0); let hasH = false; rows.forEach(x => { if (x.hrs) { hasH = true; x.hrs.forEach((v, i) => { hrs[i] += v; }); } });
+      return { r, mode: 'invoice', rows, days: rows.length, disc, orig, sale, tx: S(x => x.tx), qty: S(x => x.qty), freshSales, wasteBase, share: freshSales > 0 ? both.reduce((a, x) => a + x.sale, 0) / freshSales * 100 : null, conv: bw.length ? bw.reduce((a, x) => a + x.orig, 0) / (bw.reduce((a, x) => a + x.orig, 0) + wasteBase) * 100 : null, hrs: hasH ? hrs : null, g: computeAlertRows().map(x => ({ ...x, disc: null })), realRate: orig > 0 ? disc / orig * 100 : null };
+    }
     function ffCalc() {
+      { const iv = ffInvCalc(); if (iv) return iv; }
       const r = Math.min(0.9, Math.max(0.01, (+ffData.rate || 30) / 100)), rows = computeAlertRows(), days = recDays(dbState.waste);
       const sRec = dbState['sales-analysis'] || dbState.sales || dbState['daily-sales'], freshSales = rows.reduce((a, x) => a + (x.sales || 0), 0) || (sRec?.totalValue || 0), wasteAll = dbState.waste?.totalValue || 0;
       const g = rows.map(x => { const d = ffData.groups[x.name]; if (d == null || d === '') return { ...x, disc: null }; const disc = +d, orig = disc / r, sale = disc * (1 - r) / r; return { ...x, disc, orig, sale, share: x.sales > 0 ? sale / x.sales * 100 : null, conv: (orig + x.waste) > 0 ? orig / (orig + x.waste) * 100 : null }; });
@@ -3090,9 +3156,16 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         + c.g.map((x, i) => `<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 10px;font-weight:600;color:#334155;white-space:nowrap">${escapeHtml(x.name)}</td><td style="${td}">${inp(x.disc, `ffSetGroup(${i},this.value)`)}</td><td style="${td}">${x.disc == null ? '--' : money(x.sale)}</td><td style="${td}">${pct(x.share)}</td><td style="${td};${x.conv != null && x.conv < 50 ? 'color:#e11d48;font-weight:700' : ''}">${pct(x.conv)}</td><td style="${td}">${money(x.waste)}</td></tr>`).join('')
         + `<tr style="border-top:2px solid #cbd5e1;background:#f8fafc"><td style="padding:8px 10px;font-weight:800">全店合計</td><td style="${td}">${c.fromGroups ? `<b>$${Math.round(c.disc).toLocaleString()}</b><div style="font-size:11px;color:#94a3b8;font-family:inherit">由 ${c.fromGroups} 個品群加總</div>` : inp(ffData.total, 'ffSetTotal(this.value)')}</td><td style="${td};font-weight:700">${money(c.sale)}</td><td style="${td};font-weight:700">${pct(c.share)}</td><td style="${td};font-weight:700">${pct(c.conv)}</td><td style="${td}">${money(c.wasteBase ?? dbState.waste?.totalValue)}</td></tr></tbody></table>`;
       const k = (t, v, d) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-xs font-semibold text-slate-500">${t}</p><p class="text-xl font-black text-slate-800 mt-1">${v}</p><p class="text-[11px] text-slate-400 mt-0.5">${d}</p></div>`;
+      { const iv = c.mode === 'invoice' ? c : null, st = $('ff-inv-status'), box = $('ff-inv-days'), hb = $('ff-inv-hours'), mc = $('ff-manual-card');
+        if (mc) mc.style.opacity = iv ? '.45' : '1';
+        if (st) st.innerHTML = !iv ? '<span class="text-slate-500">尚未匯入報表；目前使用下方手動輸入的折價金額。</span>' : `<b style="color:#b45309">已匯入 ${iv.days} 天</b>（${escapeHtml(iv.rows[0].k)}～${escapeHtml(iv.rows[iv.rows.length - 1].k)}）｜${iv.tx} 筆交易、${iv.qty} 件｜實際折扣率 ${iv.realRate?.toFixed(1)}%${ffData.inv.bad ? `｜<span style="color:#e11d48">${ffData.inv.bad} 筆折扣率不符已排除</span>` : ''}｜來源：${escapeHtml(ffData.inv.file || '')}<br><span class="text-slate-500">占比與去化率只用「有友善食光資料的那幾天」的鮮食銷售與廢棄計算，不會被未統計的日子稀釋。手動輸入已停用。</span>`;
+        if (box) box.innerHTML = !iv ? '' : `<table style="width:100%;border-collapse:collapse;font-size:.9rem"><thead><tr style="background:#fffbeb;color:#92400e"><th style="padding:7px 8px;text-align:left">日期</th><th style="padding:7px 8px;text-align:right">筆數</th><th style="padding:7px 8px;text-align:right">件數</th><th style="padding:7px 8px;text-align:right">原價</th><th style="padding:7px 8px;text-align:right">折扣</th><th style="padding:7px 8px;text-align:right">友善食光實收</th><th style="padding:7px 8px;text-align:right">當日鮮食銷售</th><th style="padding:7px 8px;text-align:right">占比</th><th style="padding:7px 8px;text-align:right">當日廢棄</th><th style="padding:7px 8px;text-align:right">去化率 a</th><th style="padding:7px 8px;text-align:left">來源</th></tr></thead><tbody>`
+          + iv.rows.map(x => { const wk = ['日', '一', '二', '三', '四', '五', '六'][weekdayOf({ day: x.k })] || ''; const m = (v) => v == null ? '--' : '$' + Math.round(v).toLocaleString(); return `<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px 8px;white-space:nowrap;font-weight:600">${x.k}${wk ? `（${wk}）` : ''}</td><td style="padding:6px 8px;text-align:right">${x.tx}</td><td style="padding:6px 8px;text-align:right">${x.qty}</td><td style="padding:6px 8px;text-align:right">${m(x.orig)}</td><td style="padding:6px 8px;text-align:right">${m(x.disc)}</td><td style="padding:6px 8px;text-align:right;font-weight:700">${m(x.sale)}</td><td style="padding:6px 8px;text-align:right">${m(x.fresh)}</td><td style="padding:6px 8px;text-align:right">${pct(x.share)}</td><td style="padding:6px 8px;text-align:right">${m(x.waste)}</td><td style="padding:6px 8px;text-align:right;${x.conv != null && x.conv < 50 ? 'color:#e11d48;font-weight:700' : ''}">${pct(x.conv)}</td><td style="padding:6px 8px;color:#94a3b8">${x.src}</td></tr>`; }).join('') + '</tbody></table>';
+        if (hb) { if (!iv || !iv.hrs) hb.innerHTML = ''; else { const mx = Math.max(...iv.hrs, 1), first = iv.hrs.findIndex(v => v > 0); hb.innerHTML = `<p class="text-sm font-bold text-slate-700 mt-2 mb-1">友善食光交易時段分布（筆數）${first >= 0 ? `<span class="font-normal text-slate-500">｜最早 ${String(first).padStart(2, '0')} 時起</span>` : ''}</p><div style="display:flex;align-items:flex-end;gap:3px;height:90px">${iv.hrs.map((v, h) => `<div title="${h} 時：${v} 筆" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><span style="font-size:10px;color:#92400e">${v || ''}</span><div style="width:100%;height:${Math.round(v / mx * 70)}px;background:${v ? '#f59e0b' : '#f1f5f9'};border-radius:3px 3px 0 0;min-height:2px"></div></div>`).join('')}</div><div style="display:flex;gap:3px;font-size:10px;color:#94a3b8">${iv.hrs.map((_, h) => `<span style="flex:1;text-align:center">${h % 3 === 0 ? h : ''}</span>`).join('')}</div>`; } }
+      }
       $('ff-kpis').innerHTML = c.disc == null ? '<p class="text-sm text-slate-400 col-span-4">尚未輸入折價金額</p>' :
-        k('友善食光銷售（實收）', money(c.sale), `折價 $${Math.round(c.disc).toLocaleString()} ×（1−${c.r}）÷ ${c.r}`) + k('友善食光原價金額', money(c.orig), `折價金額 ÷ ${c.r}`)
-        + k('占鮮食銷售比', pct(c.share), c.freshSales ? `÷ 鮮食銷售 $${Math.round(c.freshSales).toLocaleString()}（期間）` : '缺鮮食銷售資料') + k('去化率 a（估）', pct(c.conv), '原價 ÷（原價＋廢棄）');
+        k('友善食光銷售（實收）', money(c.sale), c.mode === 'invoice' ? `發票管理 ${c.days} 天：原價 − 折扣` : `折價 $${Math.round(c.disc).toLocaleString()} ×（1−${c.r}）÷ ${c.r}`) + k('友善食光原價金額', money(c.orig), c.mode === 'invoice' ? `${c.tx} 筆交易、${c.qty} 件` : `折價金額 ÷ ${c.r}`)
+        + k('占鮮食銷售比', pct(c.share), c.freshSales ? `÷ 鮮食銷售 $${Math.round(c.freshSales).toLocaleString()}（${c.mode === 'invoice' ? `同 ${c.days} 天` : '期間'}）` : '缺鮮食銷售資料') + k('去化率 a（估）', pct(c.conv), '原價 ÷（原價＋廢棄）');
       setTxt('ff-apply-note', c.disc == null ? '未輸入時，智能診斷卡沿用手動填寫的去化率與占比（目前' + (dxDisc.conv == null && dxDisc.share == null ? '皆未填，不做 7 折判斷' : `去化率 ${dxDisc.conv ?? '--'}%、占比 ${dxDisc.share ?? '--'}%`) + '）。'
         : `✅ 已自動帶入智能診斷卡：去化率 a ${dxDisc.conv ?? '--'}%、7 折銷售占鮮食總銷量 ${dxDisc.share ?? '--'}%。去化率 < 50% 的超標品群會判為「7 折轉化失效」；占比 ≥ 35% 會出現「偽健康警報」。`);
     }
