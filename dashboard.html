@@ -590,6 +590,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs font-semibold text-slate-500 uppercase"><span class="agg-t" data-s="來客總人次 (來自來客表)" data-a="來客日平均人次 (來自來客表)">來客日平均人次 (來自來客表)</span></p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-traffic" class="text-2xl font-bold text-slate-900">0</h2><span id="kpi-traffic-badge" class="text-xs font-semibold text-slate-400">--</span></div><p id="kpi-traffic-desc" class="text-xs text-slate-400 mt-1">尚無來客數據</p></div>
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><p id="kpi-ratio-title" class="text-xs font-semibold text-slate-500 uppercase">鮮食廢棄率（加權：Σ廢棄÷Σ進貨）</p><div class="flex items-baseline gap-2 mt-2"><h2 id="kpi-ratio" class="text-2xl font-bold text-slate-900">--</h2><span id="kpi-ratio-badge" class="text-xs font-semibold text-slate-400">未匯入</span></div><p id="kpi-ratio-desc" class="text-xs text-slate-400 mt-1">匯入「廢棄」表格後計算</p></div>
           </div>
+          <div id="ov-ff"></div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 class="font-bold text-slate-800 mb-4" id="overview-trend-title">實銷金額每日走勢（尚未匯入廢棄表）</h3><div class="h-64 relative"><canvas id="overviewTrendChart"></canvas></div></div>
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm"><h3 id="ratio-trend-title" class="font-bold text-slate-800 mb-4">鮮食廢棄率逐日變化 (%，廢棄÷進貨)</h3><div class="h-64 relative"><canvas id="ratioTrendChart"></canvas></div></div>
@@ -2273,7 +2274,20 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     // 旋轉手機或調整視窗跨過寬度門檻時，重畫受影響的圖表
     if (NARROW_MQ) { const redrawForDevice = () => Object.keys(chartArgs).forEach(id => { if (CHART_LINE_ON_NARROW.has(id) || CHART_HBAR_ON_NARROW.has(id)) upsertChart(id, ...chartArgs[id]); }); if (NARROW_MQ.addEventListener) NARROW_MQ.addEventListener('change', redrawForDevice); else if (NARROW_MQ.addListener) NARROW_MQ.addListener(redrawForDevice); }
 
+    // 總覽：友善食光（發票管理）摘要
+    function renderOvFF() {
+      const box = $('ov-ff'); if (!box) return; const c = ffInvCalc();
+      if (!c) { box.innerHTML = ''; return; }
+      const d = c.days, M = (v) => v == null ? '--' : aggMoney(v, d), P = (v) => v == null ? '--' : v.toFixed(1) + '%', ks = c.rows.map(x => x.k);
+      const top = (c.g || []).filter(x => x.mapped && x.sale > 0).sort((a, b) => b.sale - a.sale).slice(0, 3);
+      const tile = (t, v, sub) => `<div class="bg-slate-50 rounded-lg p-3"><p class="text-[11px] font-bold text-slate-500">${t}</p><p class="text-lg font-bold text-slate-800 mt-0.5">${v}</p>${sub ? `<p class="text-[11px] text-slate-500">${sub}</p>` : ''}</div>`;
+      box.innerHTML = `<div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"><div class="flex flex-wrap items-baseline justify-between gap-2 mb-3"><h3 class="font-bold text-slate-800">🏷️ 友善食光（發票管理）</h3><button onclick="switchPage('friendly')" class="text-xs font-semibold text-blue-600">查看明細 →</button></div>`
+        + `<p class="text-xs text-slate-500 mb-3">已整理 ${d} 天（${ks.join('、')}）｜金額依「${aggWord()}」顯示｜占比與去化率只用這 ${d} 天計算</p>`
+        + `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">${tile('友善食光實收', M(c.sale), `原價 ${M(c.orig)}`)}${tile('折扣金額', M(c.disc), `實際折扣率 ${P(c.realRate)}`)}${tile('件數／交易', aggNum(c.qty, d, ' 件'), aggNum(c.tx, d, ' 筆交易'))}${tile('占鮮食銷售', P(c.share), '同日鮮食銷售')}${tile('去化率', P(c.conv), '友善原價÷(原價+廢棄)')}</div>`
+        + (top.length ? `<p class="text-xs text-slate-600 mt-3">品群實收前 ${top.length} 名：${top.map(x => `${escapeHtml(x.name)} ${M(x.sale)}（占 ${P(x.share)}）`).join('、')}</p>` : '') + '</div>';
+    }
     function syncOverviewSection() {
+      try { renderOvFF(); } catch (e) { console.warn(e); }
       const sRec = dbState.sales || dbState['sales-analysis'] || dbState['daily-sales'], wRec = dbState.waste, tRec = dbState.traffic;
       setTxt('overview-title', (sRec || wRec || tRec) ? `${(sRec || wRec || tRec).storeName} - 門市鮮食損益與廢棄總覽` : '門市鮮食損益與廢棄總覽');
       setTxt('overview-subtitle', `資料庫就緒度：${ALL_CATEGORIES.filter(k => dbState[k]).length} / ${ALL_CATEGORIES.length} 類報表（共 ${dbState.allRecords.length} 筆紀錄）`);
@@ -3063,7 +3077,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         saveActiveIdsToStorage();
         if (pack.alert) { alertThresholdPct = +pack.alert.pct || alertThresholdPct; alertOverrides = pack.alert.ov || {}; alSave(); }
         if (pack.storeCond && pack.storeCond.basic) { storeCond = pack.storeCond; if (!storeCond.loc) storeCond.loc = { city: '', dist: '', lat: '', lon: '' }; scSave(); try { renderStoreCond(); } catch {} }
-        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc; if (pack.items && pack.items.groups) { imData = pack.items; imSave(); } if (pack.friendly) { ffData = { rate: +pack.friendly.rate || 30, total: pack.friendly.total ?? null, groups: pack.friendly.groups || {} }; ffSave(); ffApplyToDx(); }
+        if (pack.dxTags) dxTags = pack.dxTags; if (pack.dxDisc) dxDisc = pack.dxDisc; if (pack.items && pack.items.groups) { imData = pack.items; imSave(); } if (pack.friendly) { ffData = { rate: +pack.friendly.rate || 30, total: pack.friendly.total ?? null, groups: pack.friendly.groups || {}, inv: pack.friendly.inv || null }; ffSave(); ffApplyToDx(); }
         try { localStorage.setItem(KEEP_KEY, '1'); } catch {} syncKeepUI(); exitConfirmed = true;
         await refreshStateFromDB();
         try { const t = alertThresholdPct; if ($('thresholdRange')) $('thresholdRange').value = t; if ($('thresholdInput')) $('thresholdInput').value = t.toFixed(1); setTxt('thresholdDisplay', t.toFixed(1) + '%'); } catch {}
@@ -3192,7 +3206,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function ffSetGroup(i, v) { const r = computeAlertRows()[i]; if (!r) return; const o = ffData.groups[r.name] ?? ''; const n = parseFloat(String(v).replace(/[,$\s]/g, '')); if (isFinite(n) && n >= 0) ffData.groups[r.name] = n; else delete ffData.groups[r.name]; ffSave(); qlog('輸入友善食光折價金額', r.name, o, ffData.groups[r.name] ?? ''); ffAfterChange(); }
     function ffSetTotal(v) { const o = ffData.total ?? ''; const n = parseFloat(String(v).replace(/[,$\s]/g, '')); ffData.total = isFinite(n) && n >= 0 ? n : null; ffSave(); qlog('輸入友善食光折價金額', '全店合計', o, ffData.total ?? ''); ffAfterChange(); }
     function ffClear() { if (!confirm('清除所有友善食光折價金額？（智能診斷卡的去化率與占比也會一起清空）')) return; ffData = { rate: ffData.rate, total: null, groups: {} }; ffSave(); dxDisc.conv = null; dxDisc.share = null; ['dx-disc-conv', 'dx-disc-share'].forEach(id => { if ($(id)) $(id).value = ''; }); qlog('清除友善食光折價金額', ''); ffAfterChange(); }
-    function ffAfterChange() { ffApplyToDx(); renderFriendly(); try { renderSmartDiagnosisCards(); } catch {} }
+    function ffAfterChange() { ffApplyToDx(); renderFriendly(); try { renderOvFF(); } catch {} try { renderSmartDiagnosisCards(); } catch {} }
     function renderFriendly() {
       if (!$('ff-table')) return; const c = ffCalc(), money = (v) => v == null ? '--' : aggMoney(v, c.days), pct = (v) => v == null ? '--' : v.toFixed(1) + '%';
       $('ff-rate').value = ffData.rate; setTxt('ff-rate-note', `＝ 售價打 ${(100 - ffData.rate) / 10} 折（全家友善食光常見為 7 折，即折價率 30%）`);
