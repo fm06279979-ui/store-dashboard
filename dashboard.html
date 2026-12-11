@@ -2599,8 +2599,13 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
       setTxt('cross-weekday-desc', hasW ? '各星期「單日平均」，括號為期間內該星期出現的天數；橘色為前三高' : '依匯入報表日期自動彙總週一至週日');
       upsertChart('crossWeekdayChart', 'bar', { labels: hasW ? wLab : [], datasets: hasW ? [{ label: wRec ? '星期平均廢棄' : '星期平均營收', data: wAvg, backgroundColor: hlColors(wAvg, '#a5b4fc') }] : [] }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } });
       // ---- 鮮食銷售佔日商時序列 ----
-      const fRec = dbState.sales || dbState['sales-analysis'], dRec = dbState['daily-sales'], fm = Object.fromEntries((fRec?.dailyRecords || []).map(d => [d.day, d.value])), dm = Object.fromEntries((dRec?.dailyRecords || []).map(d => [d.day, d.value]));
-      const sd = Object.keys(fm).filter(k => dm[k] > 0 && fm[k] >= 0), pct = sd.map(k => Number(((fm[k] / dm[k]) * 100).toFixed(2)));
+      // 日期鍵統一成 MM/DD（不同報表可能是 11/1、11/01(日)、2026-11-01），並從「銷售／銷售分析」挑跟日商、廢棄重疊最多的那份（12/11 修正：本機舊資料日期格式不同時，下方兩張圖會空白）
+      const dKey = (v) => { const t = String(v ?? ''), m = t.match(/\d{4}[-\/.](\d{1,2})[-\/.](\d{1,2})/) || t.match(/(\d{1,2})[\/\-.](\d{1,2})/); return m ? `${String(+m[1]).padStart(2, '0')}/${String(+m[2]).padStart(2, '0')}` : t.trim(); };
+      const dMap = (r) => { const o = {}; (r?.dailyRecords || []).forEach(d => { const k = dKey(d.day); o[k] = (o[k] || 0) + (+d.value || 0); }); return o; };
+      const dRec = dbState['daily-sales'], dm = dMap(dRec), wm2 = dMap(wRec), fCands = [dbState.sales, dbState['sales-analysis']].filter(r => r?.dailyRecords?.length);
+      const fScore = (r) => { const m = dMap(r); return Object.keys(m).filter(k => k in dm || k in wm2).length; };
+      const fRec = fCands.sort((a, b) => fScore(b) - fScore(a))[0] || dbState.sales || dbState['sales-analysis'], fm = dMap(fRec);
+      const sd = Object.keys(fm).filter(k => dm[k] > 0 && fm[k] >= 0).sort(), pct = sd.map(k => Number(((fm[k] / dm[k]) * 100).toFixed(2)));
       if (sd.length) {
         const sf = sd.reduce((a, k) => a + fm[k], 0), sdd = sd.reduce((a, k) => a + dm[k], 0), wavg = (sf / sdd) * 100, mean = pct.reduce((a, b) => a + b, 0) / pct.length, mx = pct.indexOf(Math.max(...pct)), mn = pct.indexOf(Math.min(...pct));
         setTxt('cs-avg', wavg.toFixed(2) + '%'); setTxt('cs-avg-desc', `同期間 ${sd.length} 天：鮮食 $${sf.toLocaleString()} ÷ 日商 $${sdd.toLocaleString()}`); setTxt('cs-mean', `${Math.min(...pct).toFixed(2)}% ～ ${Math.max(...pct).toFixed(2)}%`);
@@ -2613,7 +2618,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         upsertChart('crossShareChart', 'line', { labels: [], datasets: [] }, { responsive: true, maintainAspectRatio: false });
       }
       // ---- 鮮食銷售 vs 廢棄 逐日對比 ----
-      const wm2 = Object.fromEntries((wRec?.dailyRecords || []).map(d => [d.day, d.value])), vd = Object.keys(fm).filter(k => k in wm2);
+      const vd = Object.keys(fm).filter(k => k in wm2).sort();
       if (vd.length) {
         const sT = vd.reduce((a, k) => a + fm[k], 0), wT = vd.reduce((a, k) => a + wm2[k], 0);
         setTxt('cv-desc', `${vd[0]} ~ ${vd[vd.length - 1]}（共 ${vd.length} 天）｜左軸：鮮食銷售 $${sT.toLocaleString()}（藍），右軸：廢棄 $${wT.toLocaleString()}（紅）｜廢棄 ÷ 銷售 ${sT > 0 ? ((wT / sT) * 100).toFixed(2) : '--'}%`);
@@ -3294,7 +3299,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     async function imImportFiles(files) {
       if (!devOn()) { devNeed(); return; }
       const names = [], got = [];
-      for (const f of files) { try { const res = imParseSheets(await ffReadSheets(f)); const ks = Object.keys(res); if (!ks.length) { showToast('讀不到品項資料', `${f.name}：找不到含「商品代號、商品名稱、銷售、廢棄」的表頭`, true); continue; } ks.forEach(k => { imData.groups[k] = { ...res[k], file: f.name, at: new Date().toISOString() }; got.push(k); }); names.push(f.name); } catch (e) { showToast('匯入失敗', `${f.name}：${e.message || e}`, true); } }
+      for (const f of files) { try { const res = imParseSheets(await ffReadSheets(f)); const ks = Object.keys(res); if (!ks.length) { const sh = await ffReadSheets(f), isMonth = sh.some(rows => rows.some(x => (x || []).some(c => /品番代號|品番名稱/.test(String(c || ''))))); showToast(isMonth ? '這是品群月報，不是單品表' : '讀不到品項資料', isMonth ? `${f.name} 只有品群合計（06 飯糰、07 壽司…），沒有單品。月報請用左側「跨表智慧匯入」；這裡請匯入〈11月品項進銷廢_06-21_完整.xlsx〉（含商品代號、商品名稱的單品表）` : `${f.name}：找不到含「商品代號、商品名稱、銷售、廢棄」的表頭`, true, 9000); continue; } ks.forEach(k => { imData.groups[k] = { ...res[k], file: f.name, at: new Date().toISOString() }; got.push(k); }); names.push(f.name); } catch (e) { showToast('匯入失敗', `${f.name}：${e.message || e}`, true); } }
       if (!got.length) return; imSave(); imCur = got[0];
       const n = got.reduce((a, k) => a + imData.groups[k].items.length, 0);
       qlog('匯入品項進銷廢', names.join('、'), '', `${got.join('、')}｜${n} 品項`); showToast('品項資料已匯入', `${got.join('、')}：${n} 個品項`, false, 5000);
@@ -3306,8 +3311,8 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     const imWave = (v) => (String(v).match(/^(一配|二配)/) || [])[1] || '';
     function imIndex() { const L = []; Object.values(imData.groups).forEach(G => G.items.forEach(it => { if (/冷凍/.test(it.note || '')) return; L.push({ it, g: G.name, n: it.name.replace(/^\s*[（(]區[）)]\s*/, '').replace(/[（(].*$/, '') }); })); return L; }
     // 發票品名常被截在 8 字左右：先比開頭，再允許少數字不同（如 蟹澤／饕澤、藜／麥），配送波次不同不對應
-    // 使用者確認過的發票品名對應（12/10 21:28、21:35、21:41、22:29、23:25；發票品名經 AI 辨識可能有錯字，新日期匯入後要檢查「近似對應」與「尚未對應」）：值為商品代號；OUT = 不在本次統計範圍的品群（如炸物）
-    const IM_ALIAS = { '二配蜂蜜雪花蛋糕': '1342286', '二配雙重芝士抹': '0623065', '二配綿滑香草夾': '1537221', '二配絲滑香草夾': '1537221', '二配滿滿奶露紅': '1585983', '二配手工拉絲麵': '1970174', '青辣椒檸檬皮香': '1581620', '壹號醬泡菜變態': '1557061', '二配川味麻辣燙': '1567513', '冰心可可歐蕾蛋': '1558421', '煙燻風味嫩雞胸': '1587294', '經典德腸三明治': '1444240', '一配椒鹽檸檬雞': '1452463', '一配蟹澤鮭魚肚': '1123941', '和風海陸豆腐鍋': '1585288', '一配熊本藜味噌': '1567436', '鐵板滑蛋炸雞排': '0327233', '青花椒麻雞肉丼': '1049202', '糖醋野郎三十天': '1490550', '二配蟹澤鮭魚肚': '1417360', '經典雙牛起可堡': '0672987', '大口歐風焙根咖': '1179829', '二配綿滑巧克力': '1395316', '二配滿滿奶露芋': '1586034', '韓式泡菜雞肉豆': '1406458', '一配榛果可可棒': '1317726', '一配鮭柏海韻雙': '1416869', '二配濃起司可燻腸': '1395148', '彩蔬纖芽': '1566967', '小米藜仁': '1591877', '大口歐風煙燻咖': '1179829', '大口歐風培根咖': '1179829', '芋泥生乳甜甜圈': '1586620', '二配培茶麻吉糰': '1561753', '二配草莓乳酪土': '1502284', '一配奶香蜂蜜小': '1387739', '不知火柑橘甜甜圈': '1567163', '大口益活雞纖蔬': '1538627', '花果滿高野蔬沙': '0824530', '炙烤醬香豬排飯': '0468958', '一配雙醬燒肉飯': '0558422', '二配美味蟹堡': '1499718', '鮪魚起可蛋堡': '1444254', '二配原味蛋吐司': '1970415', '楓烤起司雙麥餐': '0916074', '椒鹽大雞排': 'OUT', '韓式蒜味炸雞': 'OUT' };
+    // 使用者確認過的發票品名對應（12/10 21:28、21:35、21:41、22:29、23:25，12/11 13:59、15:47；發票品名經 AI 辨識可能有錯字，新日期匯入後要檢查「近似對應」與「尚未對應」）：值為商品代號；OUT = 不在本次統計範圍的品群（如炸物）
+    const IM_ALIAS = { '二配蜂蜜雪花蛋糕': '1342286', '二配雙重芝士抹': '0623065', '二配綿滑香草夾': '1537221', '二配絲滑香草夾': '1537221', '二配滿滿奶露紅': '1585983', '二配手工拉絲麵': '1970174', '青辣椒檸檬皮香': '1581620', '壹號醬泡菜變態': '1557061', '二配川味麻辣燙': '1567513', '冰心可可歐蕾蛋': '1558421', '煙燻風味嫩雞胸': '1587294', '經典德腸三明治': '1444240', '一配椒鹽檸檬雞': '1452463', '一配蟹澤鮭魚肚': '1123941', '和風海陸豆腐鍋': '1585288', '一配熊本藜味噌': '1567436', '鐵板滑蛋炸雞排': '0327233', '青花椒麻雞肉丼': '1049202', '糖醋野郎三十天': '1490550', '二配蟹澤鮭魚肚': '1417360', '經典雙牛起可堡': '0672987', '大口歐風焙根咖': '1179829', '二配綿滑巧克力': '1395316', '二配滿滿奶露芋': '1586034', '韓式泡菜雞肉豆': '1406458', '一配榛果可可棒': '1317726', '一配鮭柏海韻雙': '1416869', '二配濃起司可燻腸': '1395148', '彩蔬纖芽': '1566967', '小米藜仁': '1591877', '大口歐風煙燻咖': '1179829', '大口歐風培根咖': '1179829', '芋泥生乳甜甜圈': '1586620', '二配培茶麻吉糰': '1561753', '二配草莓乳酪土': '1502284', '一配奶香蜂蜜小': '1387739', '不知火柑橘甜甜圈': '1567163', '大口益活雞纖蔬': '1538627', '花果滿高野蔬沙': '0824530', '炙烤醬香豬排飯': '0468958', '一配雙醬燒肉飯': '0558422', '二配美味蟹堡': '1499718', '鮪魚起可蛋堡': '1444254', '二配原味蛋吐司': '1970415', '楓烤起司雙麥餐': '0916074', '一配黃金奶油糖': '0208023', '番茄蘑菇義大利': '1558330', '濃郁巧克力蛋糕': '1593083', '季節綜合水果乙': '0193046', '焗烤起司雙響筆': '0916074', '焗烤起司雙響筆尖麵': '0916074', '大口蒜味香腸捲': '0943518', '二配黃金雞排飯': '0925748', '二配奶酥麵包': '1870194', '二配奶酥麵包「': '1870194', '一配煉乳奶霜菠': '1538431', '一配煉乳奶霜流': '1538431', '一配椒鹽檸檬鯖': '1452463', '一配鮭魚奶油醬': '1330605', '好多菜三明治': '1540494', '人蔘糯米雞湯': '1555964', '蒸蛋湯': '0705089', '凱薩沙拉': '0824526', '雞肉波奇沙拉': '1567004', '蔥鹽雞肉麵沙拉': '1057093', '二配克林姆麵包': '1870162', '淡麗清酒蒸蛤蜊': '0954525', '大口益活烤雞蛋': '1538627', '玉米起司蛋餅': 'OUT', '星一黃金霸王腿': 'OUT', '椒鹽大雞排': 'OUT', '韓式蒜味炸雞': 'OUT' };
     function imMatch(raw, L) {
       const n = imNorm(raw); if (n.length < 3) return null;
       if (IM_ALIAS[n]) { if (IM_ALIAS[n] === 'OUT') return { out: true }; const c = L.find(z => z.it.code === IM_ALIAS[n]); if (c) return { ...c, sc: 1, alias: true }; } const w = imWave(n), nb = n.replace(/^(一配|二配)/, ''); let best = null;
