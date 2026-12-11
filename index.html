@@ -30,9 +30,16 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="icons/icon-192.png" alt=""><div><h1>門市智能看板</h1><div class="ver">目前版本：<b id="verName">20261210_2337</b></div></div></div>
+  <div class="brand"><img src="icons/icon-192.png" alt=""><div><h1>門市智能看板</h1><div class="ver">目前版本：<b id="verName">20261211_1700</b></div></div></div>
 
-  <a class="btn open" href="dashboard.html"><span class="ic">▶</span><span>開啟看板<small>直接在網頁上使用（手機、電腦皆可）</small></span></a>
+  <a class="btn open" href="dashboard.html"><span class="ic">▶</span><span>開啟問卷<small>直接在網頁上作答（手機、電腦皆可）</small></span></a>
+  <button type="button" class="btn dl" id="dlBtn" style="border-color:#0f766e;cursor:pointer;text-align:left;font-family:inherit"><span class="ic">⬇️</span><span>下載看板 HTML 檔<small>研究者專用，需輸入密碼</small></span></button>
+  <div id="dlBox" style="display:none;background:#fff;border:2px solid #0f766e;border-radius:14px;padding:14px 16px;margin:-6px 0 14px;font-size:16px">
+    <label for="dlPw" style="display:block;font-weight:700;margin-bottom:6px">請輸入下載密碼</label>
+    <div style="display:flex;gap:8px"><input id="dlPw" type="password" inputmode="numeric" autocomplete="off" style="flex:1;font-size:18px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px">
+    <button type="button" id="dlGo" style="background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;font-weight:700">下載</button></div>
+    <div id="dlMsg" style="margin-top:8px;color:#475569;font-size:14.5px">下載的是看板程式檔；在電腦直接開啟時不會自動載入問卷資料，需要自行匯入報表或改用網站版。</div>
+  </div>
   <a class="btn dl" href="dashboard.html#guide" style="border-color:#6366f1"><span class="ic">🎬</span><span>問卷填寫說明<small>約 1.5 分鐘動畫：這份問卷在測什麼、怎麼填</small></span></a>
   <a class="btn dl" href="results.html" style="border-color:#7c3aed"><span class="ic">📊</span><span>問卷結果統計<small>上傳看板匯出的問卷紀錄 CSV，一次統計多份</small></span></a>
 
@@ -46,6 +53,30 @@
 
   <div id="installBox"><span style="flex:1" id="installText">把這個入口加到主畫面，之後點圖示就能開啟。</span><button id="installBtn" style="display:none">安裝</button></div>
 </div>
+<script>
+(function () {
+  // 下載看板 HTML：密碼只比對 SHA-256 雜湊，不把密碼原文放在網頁裡
+  var PW_HASH = 'b62d4361876a28430658ab4f759131ba0054892559c82ad1349a46fa6de4d94e';
+  var box = document.getElementById('dlBox'), pw = document.getElementById('dlPw'), go = document.getElementById('dlGo'), msg = document.getElementById('dlMsg');
+  document.getElementById('dlBtn').onclick = function () { box.style.display = box.style.display === 'none' ? 'block' : 'none'; if (box.style.display === 'block') pw.focus(); };
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function say(t, bad) { msg.textContent = t; msg.style.color = bad ? '#be123c' : '#475569'; }
+  async function run() {
+    if (!(window.crypto && crypto.subtle)) { say('此瀏覽器不支援密碼驗證，請改用 Chrome 或 Safari。', true); return; }
+    var h = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw.value.trim())));
+    if (h !== PW_HASH) { say('密碼不正確。', true); pw.select(); return; }
+    say('驗證成功，下載中…');
+    try {
+      var r = await fetch('dashboard.html', { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      var blob = new Blob([await r.text()], { type: 'text/html' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = document.getElementById('verName').textContent.trim() + '_門市看板.html';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      say('已下載「' + a.download + '」。在電腦直接開啟時不會自動載入問卷資料，需要自行匯入報表或改用網站版。'); pw.value = '';
+    } catch (e) { say('下載失敗：' + (e.message || e) + '，請確認網路後再試。', true); }
+  }
+  go.onclick = run; pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+})();
+</script>
 <script>
 (function () {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
