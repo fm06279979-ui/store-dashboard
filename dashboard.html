@@ -203,6 +203,7 @@
     aside nav{flex:none!important;overflow:visible!important}
     aside>div:last-child{margin-top:auto}
     header.h-16{height:auto!important;min-height:4rem;padding-top:.55rem;padding-bottom:.55rem}
+    body:not(.dev-on) .nr-dev{display:none!important}
     #page-alert-settings .rounded-full{white-space:nowrap}
     .items-baseline{flex-wrap:wrap}.items-baseline>*{white-space:nowrap}.items-baseline>[id$='-desc'],.items-baseline>[id*='range']{white-space:normal}
     #page-alert-settings table{min-width:max-content}
@@ -865,11 +866,15 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
           <div class="dev-lock-banner items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold rounded-xl px-4 py-3">🔒 問卷模式：此頁條件已固定，僅供檢視。需要調整時，請在左側「開發者模式」輸入密碼。</div>
           <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
             <h3 class="text-base font-bold text-slate-800 mb-1">全品群報廢率判定設定（預設警戒線）</h3>
-            <p class="text-xs text-slate-400 mb-4">各品群報廢率 = 品群廢棄金額 ÷ 同名品群銷售金額（取自「銷售分析」或「銷售」表）；達到警戒線即觸發警報。此處為全品群預設值，下方表格可為每個品群單獨調整；找不到同名銷售品群時，改以佔全店廢棄比判定。</p>
+            <p class="text-xs text-slate-400 mb-4">各品群報廢率 = 品群廢棄金額 ÷ 同名品群銷售金額（取自「銷售分析」或「銷售」表）；達到警戒線即觸發警報。<b class="nr-dev" style="color:#b45309">預設 8% 為暫用值，沒有文獻依據，待相似門市資料校準。</b>此處為全品群預設值，下方表格可為每個品群單獨調整；找不到同名銷售品群時，改以佔全店廢棄比判定。</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center bg-slate-50 p-5 rounded-xl border border-slate-200">
               <div class="md:col-span-2 space-y-2"><div class="flex items-center justify-between"><label for="thresholdInput" class="text-sm font-bold text-slate-700">全品群報廢率預設警戒線 (%)：</label><span class="text-lg font-black text-amber-600 font-mono" id="thresholdDisplay">8.0%</span></div><input type="range" id="thresholdRange" min="1" max="30" step="0.5" value="8" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" oninput="onThresholdChange(this.value)"><div class="flex justify-between text-[11px] text-slate-400"><span>1%</span><span>8%</span><span>15%</span><span>22%</span><span>30%</span></div></div>
               <div class="bg-white p-4 rounded-lg border border-slate-200 flex flex-col justify-center"><label class="text-xs font-semibold text-slate-500 mb-1">精確輸入百分比：</label><div class="flex items-center gap-2"><input type="number" id="thresholdInput" value="8.0" min="0.5" max="100" step="0.1" class="w-full text-base font-bold p-2 border border-slate-300 rounded-lg font-mono text-slate-800" oninput="onThresholdInputChange(this.value)"><span class="text-sm font-bold text-slate-500">%</span></div></div>
             </div>
+          </div>
+          <div class="nr-dev bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100"><h3 class="font-bold text-slate-800">📐 新判定規則試算（測試中）</h3><p style="font-size:.9rem;color:#475569;line-height:1.7;margin-top:4px"><b>基準：</b>平日、假日分開平均。<b>T1 突發：</b>和前 14 天比，超過 2 個標準差提醒、超過 3 個判異常。<b>T2 持續：</b>各品群連續兩個完整週超過警戒線。括號內是和前 14 天相差幾個標準差；「少有」表示前 14 天有廢棄的不到 3 天，只給提醒。只在開發者模式顯示，不影響問卷和系統原判定。</p></div>
+            <div id="nr-body"></div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex items-center justify-between"><div><h3 class="font-bold text-slate-800" id="alert-table-title">品群廢棄佔比即時判定</h3><p class="text-xs text-slate-400 mt-0.5" id="alert-table-desc">尚未匯入任何廢棄實績報表</p></div><div class="flex items-center gap-2"><button onclick="resetAllItemThresholds()" class="text-xs px-2.5 py-1 rounded-full font-semibold border border-slate-200 text-slate-600">↺ 全部恢復預設</button><span class="text-xs px-2.5 py-1 rounded-full font-bold bg-rose-100 text-rose-700" id="alert-over-count">超標品群：0 項</span><span class="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700" id="alert-safe-count">安全品群：0 項</span></div></div>
@@ -2758,7 +2763,65 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
     function setItemThreshold(i, val) { const r = computeAlertRows()[i]; if (!r) return; const n = parseFloat(val); if (isNaN(n) || n <= 0) delete alertOverrides[r.name]; else alertOverrides[r.name] = Math.min(100, n); refreshAlertViews(); }
     function resetItemThreshold(i) { const r = computeAlertRows()[i]; if (r) delete alertOverrides[r.name]; refreshAlertViews(); }
     function resetAllItemThresholds() { alertOverrides = {}; refreshAlertViews(); showToast('已恢復預設', '所有品群的個別警戒閥已恢復為預設警戒線。'); }
+    // ==================== 新判定規則試算（12/23）：平假日基準＋T1 14 天滾動＋T2 連續兩週；只在開發者模式顯示，不影響問卷與系統原判定 ====================
+    const NR_WIN = 14, NR_WARN = 2, NR_ALERT = 3;
+    const nrFull = (c) => dbState[c] && (dbState[c].__full || dbState[c]) || null;
+    const nrSum = (a) => a.reduce((t, v) => t + (+v || 0), 0), nrAvg = (a) => a.length ? nrSum(a) / a.length : null;
+    function nrIsHoliday(k, yr) { const [mo, da] = k.split('/').map(Number), w = new Date(yr, mo - 1, da).getDay(); return w === 0 || w === 6 || TW_FIXED_HOLIDAYS.has(k); }
+    // 每天和「前 14 天」比：先扣掉平日／假日各自的平均，再看差幾個標準差（自由度 n−2）
+    function nrRoll(vals, hol, upOnly) {
+      return vals.map((x, t) => {
+        if (t < NR_WIN || x == null) return null;
+        const idx = Array.from({ length: NR_WIN }, (_, i) => t - NR_WIN + i).filter(i => vals[i] != null); if (idx.length < NR_WIN) return null;
+        const all = nrAvg(idx.map(i => vals[i])), m = [false, true].map(h => { const a = idx.filter(i => hol[i] === h).map(i => vals[i]); return a.length >= 2 ? nrAvg(a) : all; });
+        const sd = Math.sqrt(nrSum(idx.map(i => (vals[i] - m[+hol[i]]) ** 2)) / (idx.length - 2)), d = x - m[+hol[t]], few = idx.filter(i => vals[i] > 0).length < 3;
+        const z = sd > 1e-9 ? d / sd : (Math.abs(d) > 1e-9 ? (d > 0 ? 99 : -99) : 0), a = upOnly ? z : Math.abs(z);
+        let lv = a > NR_ALERT ? 2 : a > NR_WARN ? 1 : 0; if (few && lv) lv = 1; // 前 14 天有數字的不到 3 天：樣本不足，最多只提醒
+        return { z, lv, few, base: m[+hol[t]], x };
+      });
+    }
+    function nrCalc() {
+      const W = nrFull('waste'), S = nrFull('sales-analysis')?.matrix ? nrFull('sales-analysis') : nrFull('sales'), T = nrFull('traffic');
+      if (!W?.matrix?.cols?.length) return null;
+      const keys = W.matrix.cols.map(aggKeyOf), yr = aggYear(aggFullRecs()), hol = keys.map(k => nrIsHoliday(k, yr)), keep = aggKeep(), inSel = keys.map(k => !keep || keep.has(k));
+      const dayMap = (rec) => { const m = {}; (rec?.dailyRecords || []).forEach(d => { const k = aggKeyOf(d.day); if (k) m[k] = +d.value || 0; }); return m; };
+      const sm = dayMap(S || nrFull('daily-sales')), tm = dayMap(T), wDay = keys.map((_, i) => nrSum(W.matrix.rows.map(r => r.vals[i])));
+      const hasS = S && Object.keys(sm).length > 0, sale = keys.map(k => hasS && k in sm ? sm[k] : null), cust = keys.map(k => k in tm ? tm[k] : null), rate = keys.map((_, i) => sale[i] > 0 ? wDay[i] / sale[i] * 100 : null);
+      const store = [['來客數', cust, false, 0, ' 人'], ['鮮食銷售', sale, false, 0, ' 元'], ['全店報廢率', rate, true, 1, '%']].filter(x => x[1].some(v => v != null)).map(([name, v, up, dp, unit]) => ({ name, dp, unit, wd: nrAvg(v.filter((x, i) => x != null && !hol[i])), we: nrAvg(v.filter((x, i) => x != null && hol[i])), days: nrRoll(v, hol, up).map((r, i) => r && r.lv && inSel[i] ? { k: keys[i], ...r } : null).filter(Boolean) }));
+      // 完整週（週日～週六）
+      const G = {}; keys.forEach((k, i) => { const [mo, da] = k.split('/').map(Number), s = new Date(yr, mo - 1, da - new Date(yr, mo - 1, da).getDay()), id = s.getFullYear() * 10000 + (s.getMonth() + 1) * 100 + s.getDate(); (G[id] = G[id] || []).push(i); });
+      const lastSel = inSel.lastIndexOf(true), weeks = Object.keys(G).sort((a, b) => a - b).map(id => G[id]).filter(w => w.length === 7);
+      const sCols = {}; (S?.matrix?.cols || []).forEach((c, i) => { sCols[aggKeyOf(c)] = i; });
+      const groups = W.matrix.rows.map(r => {
+        const sr = S?.matrix ? matchByName(r.name, S.matrix.rows) : null, th = Object.prototype.hasOwnProperty.call(alertOverrides, r.name) ? alertOverrides[r.name] : alertThresholdPct;
+        const wk = weeks.map(w => { const s = sr ? nrSum(w.map(i => sr.vals[sCols[keys[i]]])) : 0; return { rate: s > 0 ? nrSum(w.map(i => r.vals[i])) / s * 100 : null, cur: w[6] <= lastSel }; });
+        const past = wk.filter(w => w.cur); let run = 0; for (let i = past.length - 1; i >= 0 && past[i].rate != null && past[i].rate >= th; i--) run++;
+        let best = 0, c = 0; past.forEach(w => { c = w.rate != null && w.rate >= th ? c + 1 : 0; best = Math.max(best, c); });
+        const t1 = nrRoll(r.vals.map(v => +v || 0), hol, true).map((x, i) => x && x.lv && inSel[i] ? { k: keys[i], ...x } : null).filter(Boolean), t2 = run >= 2, a1 = t1.some(x => x.lv === 2);
+        return { name: r.name, th, wk, run, best, t1, t2, verdict: t2 && a1 ? 'T1+T2' : t2 ? 'T2' : a1 ? 'T1' : t1.length ? '提醒' : '正常' };
+      });
+      const io = W.inout || S?.inout, buy = io && Array.isArray(io.dStock) ? nrSum(io.dStock) : null, tw = nrSum(wDay), ts = nrSum(sale);
+      return { store, groups, ready: keys.length > NR_WIN && inSel.some((v, i) => v && i >= NR_WIN), n: keys.length, rSale: ts > 0 ? tw / ts * 100 : null, rBuy: buy > 0 ? tw / buy * 100 : null };
+    }
+    const NR_C = { 'T1+T2': 'background:#fee2e2;color:#991b1b;border-color:#fca5a5', 'T2': 'background:#ffedd5;color:#9a3412;border-color:#fdba74', 'T1': 'background:#fef3c7;color:#92400e;border-color:#fcd34d', '提醒': 'background:#fefce8;color:#854d0e;border-color:#fde68a', '正常': 'background:#ecfdf5;color:#047857;border-color:#a7f3d0' };
+    const nrChip = (v) => `<span style="display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid;font-weight:700;font-size:.86rem;white-space:nowrap;${NR_C[v]}">${v}</span>`;
+    const nrDay = (x, dp, unit) => `<span style="display:block;color:${x.lv === 2 ? '#b91c1c' : '#a16207'};font-weight:700">${x.k} ${x.lv === 2 ? '異常' : '提醒'} ${x.x.toLocaleString(undefined, { maximumFractionDigits: dp })}${unit}${Math.abs(x.z) < 90 && !x.few ? `（${x.z > 0 ? '+' : '−'}${Math.abs(x.z).toFixed(1)}）` : '（少有）'}</span>`;
+    function renderNewRule() {
+      const box = $('nr-body'); if (!box) return; const r = nrCalc();
+      if (!r) { box.innerHTML = '<p style="padding:18px;color:#94a3b8;font-size:.92rem">匯入有逐日資料的「廢棄」報表後顯示；要算報廢率需同時有「銷售」報表。</p>'; return; }
+      const f = (v, dp) => v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: dp, minimumFractionDigits: dp }), cur = aggCur(), nW = Math.max(0, ...r.groups.map(g => g.wk.length)), cell = 'padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top;white-space:normal', th = 'padding:9px 12px;background:#f8fafc;color:#334155;font-weight:700;text-align:left;white-space:nowrap';
+      const ord = { 'T1+T2': 0, 'T2': 1, 'T1': 2, '提醒': 3, '正常': 4 }, gs = [...r.groups].sort((a, b) => ord[a.verdict] - ord[b.verdict]);
+      box.innerHTML = `<div style="padding:14px 18px;font-size:.92rem;line-height:1.7;color:#334155">
+        <p><b>目前期間：</b>${cur ? escapeHtml(cur.label) : '全部資料'}（可用左上角切換）</p>
+        ${r.ready ? '' : `<p style="color:#b45309;font-weight:700">⚠ T1 要有前 ${NR_WIN} 天資料才能判斷，這個期間還不能判 T1。</p>`}
+        <p><b>報廢率公式：</b>廢棄金額 ÷ 銷售金額${r.rSale != null ? `＝${f(r.rSale, 1)}%（全部 ${r.n} 天）` : ''}。公司永續報告書用「廢棄數 ÷ 進貨數」，兩者不能直接比較${r.rBuy != null ? `；改用進貨金額當分母是 ${f(r.rBuy, 1)}%` : ''}。</p></div>
+        <div class="overflow-x-auto"><table style="width:100%;font-size:.92rem"><thead><tr><th style="${th}">全店指標</th><th style="${th}">平日平均</th><th style="${th}">假日平均</th><th style="${th}">T1 觸發日</th></tr></thead><tbody>${r.store.map(s => `<tr><td style="${cell};font-weight:700">${s.name}</td><td style="${cell}">${f(s.wd, s.dp)}${s.unit}</td><td style="${cell}">${f(s.we, s.dp)}${s.unit}</td><td style="${cell}">${s.days.length ? s.days.map(x => nrDay(x, s.dp, s.unit)).join('') : r.ready ? '沒有觸發' : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <div class="overflow-x-auto" style="margin-top:14px"><table style="width:100%;font-size:.92rem"><thead><tr><th style="${th}">品群</th><th style="${th}">新規則判定</th><th style="${th}">警戒線</th>${Array.from({ length: nW }, (_, i) => `<th style="${th}">第 ${i + 1} 週</th>`).join('')}<th style="${th}">連續超標</th><th style="${th}">T1 觸發日（廢棄金額）</th></tr></thead><tbody>${gs.map(g => `<tr><td style="${cell};font-weight:700;white-space:nowrap">${escapeHtml(g.name)}</td><td style="${cell}">${nrChip(g.verdict)}</td><td style="${cell}">${f(g.th, 1)}%</td>${g.wk.map(w => `<td style="${cell};white-space:nowrap;${w.cur ? '' : 'opacity:.4;'}${w.rate != null && w.rate >= g.th ? 'color:#b91c1c;font-weight:700' : ''}">${w.rate == null ? '—' : f(w.rate, 1) + '%'}</td>`).join('')}<td style="${cell};white-space:nowrap">${g.run >= 2 ? `${g.run} 週` : g.best >= 2 ? `曾 ${g.best} 週，已回落` : g.run === 1 ? '1 週' : '無'}</td><td style="${cell}">${g.t1.length ? g.t1.map(x => nrDay(x, 0, ' 元')).join('') : r.ready ? '沒有觸發' : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function nrCardHtml(name) { let g; try { g = nrCalc()?.groups.find(x => x.name === name); } catch {} return g ? `<p class="nr-dev" style="margin-top:8px;padding:7px 11px;border-radius:9px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:.88rem;color:#4c1d95;line-height:1.6"><b>新規則試算：</b>${nrChip(g.verdict)} 連續超標 ${g.run} 週${g.t1.length ? '｜' + g.t1.map(x => nrDay(x, 0, ' 元')).join('') : ''}</p>` : ''; }
+
     function renderAlertThresholdTable() {
+      try { renderNewRule(); } catch (e) { console.error('new rule', e); }
       const tbody = $('alert-tbody'); if (!tbody) return; tbody.innerHTML = '';
       const rec = dbState.waste, rows = computeAlertRows();
       if (!rec || !rows.length) {
@@ -3548,7 +3611,7 @@ html.pm main h3,html.pm main h4{break-after:avoid;page-break-after:avoid}
         ['改善建議', qaActHtml(i, k, ln, sub) + i.dx.actions.map(a => `<p style="${ln};color:#64748b">▫ 系統現場補充：${escapeHtml(a)}</p>`).join('') + `<p style="${sub}">預估挽回：${sv == null ? '不列入試算' : '$' + Math.round(sv).toLocaleString() + ' 元'}</p>`],
         ['成效追蹤', `<p style="${sub}">需同步觀察：${escapeHtml(i.dx.risks)}</p>`]
       ];
-      return `<div class="p-4 dx-card">${head}<div style="margin-top:8px">${steps.map((x, n) => step(n + 1, x[0], x[1], n === steps.length - 1)).join('')}</div><div class="flex flex-wrap items-center gap-2 mt-3 no-print"><span class="text-[11px] text-slate-500">干擾／特殊情況標註：</span><select onchange="setDxTag(${k},this.value)" class="text-xs border border-slate-200 rounded px-2 py-1">${dxTagOpts(tag)}</select><button onclick="logDx(${k})" class="text-xs font-semibold border border-slate-200 rounded px-2.5 py-1 text-slate-700">📝 記錄此處方</button></div></div>`;
+      return `<div class="p-4 dx-card">${head}${nrCardHtml(i.name)}<div style="margin-top:8px">${steps.map((x, n) => step(n + 1, x[0], x[1], n === steps.length - 1)).join('')}</div><div class="flex flex-wrap items-center gap-2 mt-3 no-print"><span class="text-[11px] text-slate-500">干擾／特殊情況標註：</span><select onchange="setDxTag(${k},this.value)" class="text-xs border border-slate-200 rounded px-2 py-1">${dxTagOpts(tag)}</select><button onclick="logDx(${k})" class="text-xs font-semibold border border-slate-200 rounded px-2.5 py-1 text-slate-700">📝 記錄此處方</button></div></div>`;
     }
     function setDxTag(k, v) { const r = dxOver()[k]; if (r) { qlog('外部干擾標註', r.name, dxTags[r.name] || '正常營運', v); dxTags[r.name] = v; renderSmartDiagnosisCards(); } }
     function logDx(k) { const r = dxOver()[k]; if (!r) return; dxLog.push({ store: [storeBasicText(), storeCondFor(r.name)].filter(Boolean).join('｜'), id: dxLog.length + 1, time: new Date().toLocaleString('zh-TW', { hour12: false }), name: r.name, type: `${r.dx.code} ${r.dx.catName}（${r.dx.term}）`, rate: r.rate.toFixed(1) + '%', threshold: r.th.toFixed(1) + '%', tag: dxTags[r.name] || '正常營運', actions: r.dx.std.map(a => `${a.code} ${a.text}`).join('；') + '｜補充：' + r.dx.actions.join('；'), result: '', score: '', note: '', disc: (dxDisc.conv != null || dxDisc.share != null) ? `去化率${dxDisc.conv ?? '--'}%／7折占比${dxDisc.share ?? '--'}%` : '' }); renderDxLog(); showToast('已記錄處方', '請在頁面下方填寫實際改善結果與評分。'); }
